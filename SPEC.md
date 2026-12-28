@@ -17,6 +17,9 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 11. **Ceneo:** wyszukiwanie po samym kodzie EAN nie działa po stronie Ceneo (sprawdzone 28.12.2026: 12 kodów popularnych produktów, zawsze „Brak wyników”). Przycisk „Porównaj ceny” szuka więc po nazwie produktu. Nadal mają go tylko produkty z kodem.
 12. **Zdjęcia** są zmniejszane do ok. 30 KB i trafiają do Arkusza jako tekst w jednej komórce, bez osobnego miejsca na pliki.
 13. **Testy skanera** działają bez Node.js: w przeglądarce, na udawanym aparacie. Prawdziwy aparat testuję sam na telefonie.
+14. **Format importu:** `data;produkt;ile;cena;sklep;opakowanie;kod`, jedna linia na zakup, wymagane tylko data i produkt. Linie od `#` to uwagi.
+15. **Daty z historii:** sama data zakupu nie mówi, kiedy opakowanie otwarto. Dlatego otwarcie lub kolejny zakup krótko po niej (do połowy lub ćwierci zwykłego cyklu) nie zamyka cyklu.
+16. **Podobny zakup w imporcie:** gdy w aplikacji jest już zakup z tego samego dnia albo do 4 dni obok, podgląd go odznacza, a ja mogę go zaznaczyć.
 
 ### Etapy
 

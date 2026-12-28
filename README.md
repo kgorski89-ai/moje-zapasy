@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon, która liczy, kiedy skończy się karma, kreatyna czy filtr do ekspresu, i pokazuje, co kupić.
 
-Wersja 0.2 (etap 2). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
+Wersja 0.3 (etap 3). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/moje-zapasy/> (zadziała po kroku 1)
 - Dane: Twój Arkusz Google i pamięć telefonu
@@ -83,6 +83,41 @@ W formularzu produktu dotknij **Zrób zdjęcie** albo **Z galerii**. Zdjęcie je
 
 Zdjęcia trafiają do Arkusza (karta „Zdjęcia”) dopiero ze skryptem `google/Kod.gs` w wersji 0.2. Ze starszym zostają w telefonie i czekają.
 
+## Dodaj historię
+
+Gdy pamiętasz daty wcześniejszych zakupów, wpisz je. Prognoza od razu będzie dokładniejsza. Przycisk **Dodaj historię** jest przy dodawaniu produktu i na jego karcie, obok nagłówka „Historia”.
+
+- **Daty zakupów** – wpisz kolejne daty, razem z ostatnią. Aplikacja liczy odstępy między nimi.
+- **Od – do** – wpisz, kiedy opakowanie było otwarte i kiedy się skończyło. Przy tym, którego używasz teraz, drugą datę zostaw pustą.
+
+Daty, które już są w historii, nie dopiszą się drugi raz.
+
+## Import z maili i sklepów
+
+Zamiast przepisywać daty, możesz użyć maili z potwierdzeniem zamówienia albo historii zamówień ze sklepu.
+
+1. Wybierz **Ustawienia → Import historii** i dotknij **Skopiuj prompt dla Claude'a**.
+2. Otwórz Claude'a, wklej prompt, a pod nim maile lub historię zamówień. Wyślij.
+3. Skopiuj odpowiedź, wróć do aplikacji, wklej ją i dotknij **Pokaż podgląd**.
+4. Sprawdź listę. Przy każdym produkcie wybierz, czy to nowy produkt, czy jeden z Twoich. Odznacz zakupy, których nie chcesz.
+5. Dotknij **Zapisz**. Dopiero wtedy dane trafiają do aplikacji. Pomyłkę cofniesz przyciskiem **Cofnij** na dole.
+
+Aplikacja sama odznacza zakupy, które wyglądają na już zapisane: z tego samego dnia albo różniące się najwyżej o 4 dni (data zamówienia i data dostawy). Jeśli to jednak osobny zakup, zaznacz go.
+
+Prompt zawiera nazwy Twoich produktów, żeby zakupy od razu do nich pasowały.
+
+### Format importu
+
+Listę możesz też napisać sam. Jedna linia to jeden zakup, pola oddziela średnik:
+
+```
+data;produkt;ile;cena;sklep;opakowanie;kod
+2026-08-01;Kreatyna OstroVit;1;49,90;Allegro;500 g;
+2026-09-29;Karma Brit Care Medium Adult;2;189,50;Zooplus;12 kg;
+```
+
+Wymagane są tylko data i produkt. Cena jest za jedno opakowanie. Linie zaczynające się od `#` to uwagi, aplikacja je pokaże, ale nie zapisze.
+
 ## Kopia zapasowa
 
 Dane są w dwóch miejscach: w telefonie i w Arkuszu. Dodatkową kopię zrobisz w Arkuszu:
@@ -121,6 +156,8 @@ Zrób to, gdy zgubisz telefon albo ktoś zobaczy maila z linkiem.
 | „Zdjęcia są na razie tylko w telefonie” | Wklej w Arkuszu nowy `Kod.gs` (część „Aktualizacje”). |
 | „Brak zgody na aparat” | W Chrome stuknij ikonę obok adresu strony → **Uprawnienia** → włącz aparat. W zainstalowanej aplikacji przytrzymaj jej ikonę → **Informacje → Uprawnienia**. |
 | „Czytnik kodów się nie uruchomił” | Sprawdź internet i spróbuj ponownie albo wpisz kod ręcznie. |
+| „Tych linii nie umiem odczytać” | Reszta zapisze się normalnie. Poprawisz te linie po dotknięciu **Wróć do wklejonego tekstu**. |
+| „Za mało dat na prognozę” | Potrzebne są co najmniej 2 zakupy. Zapisz, a potem wpisz w produkcie, na ile zwykle starcza. |
 | Mail z linkiem nie przyszedł | Sprawdź spam, a po 2 minutach odśwież adres `/exec`. |
 
 ## Dla ciekawych: co jest w folderze
@@ -128,9 +165,16 @@ Zrób to, gdy zgubisz telefon albo ktoś zobaczy maila z linkiem.
 - `docs` – aplikacja. Prognozę liczy `docs/js/prognoza.js`.
 - `docs/js/zxing` – zapasowy czytnik kodów ZXing (gotowa biblioteka, licencje w `LICENCJE.txt`).
 - `google/Kod.gs` – skrypt w Arkuszu.
-- `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js` i `testy-skanera.js`.
+- `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.3 – 28.12.2026
+
+- „Dodaj historię” przy nowym produkcie i na jego karcie: daty zakupów albo pary „od – do”.
+- Import zakupów z maili i historii zamówień: prompt dla Claude'a, podgląd i zapis po Twojej zgodzie.
+- Prognoza lepiej rozumie daty z historii. Otwarcie kilka dni po zakupie nie liczy się jako bardzo krótki cykl.
+- Plik `google/Kod.gs` się nie zmienił.
 
 ### 0.2 – 28.12.2026
 

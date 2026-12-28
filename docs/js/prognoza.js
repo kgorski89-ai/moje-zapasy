@@ -8,7 +8,7 @@
  * przez odtworzenie jego zdarzeń po kolei. Dlatego poprawka starej daty przelicza wszystko sama.
  *
  * Zdarzenia: { rodzaj, data, utw, ... }
- *   zakup   { ile, stareKoniec, hist }  stareKoniec – „stare już się skończyło”; hist – sama data z historii
+ *   zakup   { ile, stareKoniec, hist }  stareKoniec – „stare już się skończyło”; hist – sama data z historii (cykl = odstęp do następnego zakupu)
  *   otwarte { potwierdza }              potwierdza – odpowiedź na pytanie „Otworzyłeś nowe opakowanie?”
  *   koniec  {}                          „Skończyło się”
  *   trwa    {}                          „Jeszcze nie” – stare opakowanie nadal starcza
@@ -210,6 +210,36 @@ var Prognoza = (function () {
       kolejka = kolejka.concat(paczki);
     }
 
+    // ───── Daty z historii: wiadomo, kiedy kupione, ale nie wiadomo, kiedy otwarte ─────
+
+    // Kilka sztuk z jednego zakupu: przy produkcie na zapas jedna jest otwarta, a reszta leży.
+    function rozlozHistorie(d) {
+      if (!otw || !otw.hist || otw.sztuk < 2 || !jestNaZapas(d)) return;
+      var reszta = otw.sztuk - 1;
+      otw.sztuk = 1;
+      lancuch = { od: otw.od, sztuk: 1, ilosc: ilosc(otw.od, 1) };
+      doKolejki(otw.od, pojedynczo(reszta));
+    }
+
+    // Czy w dniu d minęła dopiero podana część czasu, na jaki starcza jedno opakowanie.
+    function minelaNajwyzej(czesc, d) {
+      var n = naIle(lista, d, otw.od, 1, nauka);
+      return n !== null && roznica(otw.od, d) < n * czesc;
+    }
+
+    // Prawdziwa data otwarcia zamiast daty zakupu z historii. To nie jest koniec cyklu, więc niczego nie uczy.
+    function poprawOtwarcie(d) {
+      var n = naIle(lista, d, otw.od, 1, nauka);
+      otworz(d, otw.sztuk - (n ? Math.min(otw.sztuk - 1, Math.round(roznica(otw.od, d) / n)) : 0));
+    }
+
+    // Zakup z historii zrobiony w dniu otwarcia albo zaraz po nim nie zaczyna nowego cyklu.
+    function dokupione(d, ile) {
+      if (!otw.hist) { doKolejki(d, jestNaZapas(d) ? pojedynczo(ile) : [ile]); return; }
+      otw.sztuk += ile;
+      lancuch = { od: lancuch.od, sztuk: lancuch.sztuk + ile, ilosc: razem(lancuch.ilosc, ilosc(d, ile)) };
+    }
+
     function pojedynczo(n) { var w = []; for (var i = 0; i < n; i++) w.push(1); return w; }
 
     var obsluga = {
@@ -218,12 +248,13 @@ var Prognoza = (function () {
       zakup: function (z) {
         var d = z.data, ile = z.ile || 1;
         przewin(d);
+        if (z.hist && otw && (otw.od === d || minelaNajwyzej(1 / 4, d))) { dokupione(d, ile); return; }
         if (jestNaZapas(d) && !z.hist) {
           doKolejki(d, pojedynczo(ile));
           przewin(d);
           return;
         }
-        if (!otw) { otworz(d, ile); return; }
+        if (!otw) { otworz(d, ile); otw.hist = z.hist; return; }
         var k = koniecOtwartego(d), tegoSamegoDnia = d === otw.od && !z.stareKoniec;
         if (tegoSamegoDnia && k === null) {
           otw.sztuk += ile;
@@ -232,14 +263,16 @@ var Prognoza = (function () {
           zamknij(d);
           doKolejki(d, [ile]);
           otworz(d, kolejka.shift());
+          otw.hist = z.hist;
         } else doKolejki(d, [ile]);   // kupione wcześniej: ruszy, gdy skończy się stare
       },
 
       otwarte: function (z) {
         var d = z.data;
         przewin(dodaj(d, -1));
-        if (otw && otw.auto && (z.potwierdza || otw.od === d)) { potwierdz(d); return; }
+        if (otw && otw.auto && (z.potwierdza || otw.od === d || minelaNajwyzej(1 / 2, d))) { potwierdz(d); return; }
         if (otw && otw.od === d) return;
+        if (otw && otw.hist && (!kolejka.length || minelaNajwyzej(1 / 2, d))) { poprawOtwarcie(d); return; }
         if (otw) zamknij(d);
         otworz(d, kolejka.length ? kolejka.shift() : 1);
       },
@@ -277,10 +310,19 @@ var Prognoza = (function () {
       },
     };
 
-    zdarzenia
-      .filter(function (z) { return !z.usun && z.data <= dzis && obsluga[z.rodzaj]; })
-      .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : (a.utw || 0) - (b.utw || 0); })
-      .forEach(function (z) { obsluga[z.rodzaj](z); });
+    var wazne = zdarzenia.filter(function (z) { return !z.usun && z.data <= dzis && obsluga[z.rodzaj]; });
+    // Zakup z historii dopisany później stoi przed otwarciem z tego samego dnia, bo najpierw się kupuje.
+    function kolej(z) {
+      return wazne.reduce(function (m, x) { return z.hist && x.rodzaj === 'otwarte' && x.data === z.data ? Math.min(m, x.utw - 0.5) : m; }, z.utw || 0);
+    }
+    wazne.map(function (z) { return { z: z, kolej: kolej(z) }; })
+      .sort(function (a, b) { return a.z.data < b.z.data ? -1 : a.z.data > b.z.data ? 1 : a.kolej - b.kolej; })
+      .forEach(function (x) {
+        var z = x.z;
+        if (!z.hist && z.rodzaj !== 'cykl') rozlozHistorie(z.data);
+        obsluga[z.rodzaj](z);
+      });
+    rozlozHistorie(dzis);
     przewin(dzis);
 
     // ───────── Podsumowanie na dziś ─────────

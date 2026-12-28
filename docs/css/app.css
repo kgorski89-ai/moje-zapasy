@@ -193,3 +193,30 @@ dialog .pole input { background: var(--tlo); }
 .sk-blad { position: absolute; inset: 0; display: none; align-content: center; justify-items: center; gap: 20px; padding: 24px; text-align: center; background: #000; }
 #skaner[data-stan=blad] .sk-blad { display: grid; }
 #skaner[data-stan=blad] :is(.sk-rzad, .sk-ramka, .sk-wskazowka, [data-s=latarka]) { display: none; }
+
+/* Historia i import */
+.naglowek { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 28px 0 10px; }
+.naglowek h2 { margin: 0 4px; }
+.naglowek .pigulka { background: var(--pole2); }
+#historia p { margin: 0 0 14px; }
+#historia[data-tryb=zakupy] .tylko-pary, #historia[data-tryb=pary] .tylko-zakupy { display: none; }
+.para-dat { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.para-dat input { flex: 1; min-width: 0; min-height: 50px; padding: 8px 10px; border: 1px solid var(--linia); border-radius: 12px; background: var(--tlo); font-size: 16px; }
+.para-dat .okragly { margin: 0 -10px 0 -6px; color: var(--cichy); }
+.kroki { margin: 16px 0; padding: 0; list-style: none; counter-reset: krok; }
+.kroki li { counter-increment: krok; position: relative; padding: 0 0 20px 44px; }
+.kroki li::before { content: counter(krok); position: absolute; left: 0; top: -3px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--pole2); font-weight: 700; }
+.kroki .guzik { margin-top: 10px; }
+.kroki .pole { margin: 0; font-size: 16px; font-weight: 400; }
+textarea { line-height: 1.4; }
+pre { overflow-x: auto; padding: 12px; border-radius: 12px; background: var(--pole2); font-size: 13px; }
+.podpowiedz.uwaga { color: var(--wkrotce); font-weight: 650; }
+.do-importu { margin: 4px 0 10px; }
+.do-importu li + li { border-top: 1px solid var(--linia); }
+.do-importu label { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 0; cursor: pointer; }
+.do-importu input { width: 24px; height: 24px; flex: none; margin: 0; accent-color: var(--akcent); }
+.do-importu span { flex: 1; min-width: 0; display: grid; }
+.do-importu b { font-weight: 600; }
+.do-importu em { font-style: normal; font-size: 14px; color: var(--cichy); }
+#import > .guzik[disabled] { background: var(--pole2); color: var(--cichy); }
+#info-historii { margin-top: 10px; }

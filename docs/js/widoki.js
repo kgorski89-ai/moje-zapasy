@@ -5,6 +5,7 @@ import { html, ik } from './html.js';
 import { adresCeneo, JEDNOSTKI, WERSJA } from './config.js';
 import { adresZdjecia } from './zdjecia.js';
 import { ustawienia as skaner } from './skaner.js';
+import { NAGLOWEK, PRZYKLAD, ulozImport } from './historia.js';
 
 const P = globalThis.Prognoza;
 
@@ -97,7 +98,7 @@ export function widokGlowny() {
     <div id="wysylka">${stanWysylki()}</div>
     ${prosby.length ? html`<ul class="karty">${prosby.map(prosba)}</ul>` : ''}
     ${wszystkie.length ? [grupa('Kup teraz', 'kup'), grupa('Wkrótce', 'wkrotce'), grupa('Na później', 'ok'), grupa('Bez prognozy', 'nieznany')]
-      : html`<div class="pusto"><p>Dodaj pierwszy produkt, na przykład karmę albo kreatynę. Aplikacja policzy, kiedy się skończy, i przypomni o zakupie.</p><a class="guzik" href="#/nowy">Dodaj produkt</a>${!S.set.url ? html`<p><a href="#/ustawienia">Mam już dane w Arkuszu</a></p>` : ''}</div>`}`;
+      : html`<div class="pusto"><p>Dodaj pierwszy produkt, na przykład karmę albo kreatynę. Aplikacja policzy, kiedy się skończy, i przypomni o zakupie.</p><a class="guzik" href="#/nowy">Dodaj produkt</a>${!S.set.url ? html`<p><a href="#/ustawienia">Mam już dane w Arkuszu</a></p>` : ''}<p><a href="#/import">Wkleję historię zakupów z maili</a></p></div>`}`;
 }
 
 // ───────── Karta produktu ─────────
@@ -107,7 +108,7 @@ const gora = (tytul, wroc, reszta = '') => html`<header class="gora"><a class="o
 function opisZdarzenia(z) {
   const ile = z.ile > 1 ? `, ${z.ile} ${odm(z.ile, 'opakowanie', 'opakowania', 'opakowań')}` : '';
   switch (z.rodzaj) {
-    case 'zakup': return [`Kupione${ile}`, [z.cena > 0 && (z.ile > 1 ? `${zl(z.cena * z.ile)} (po ${zl(z.cena)})` : zl(z.cena)), z.sklep, z.stareKoniec && 'stare się skończyło'].filter(Boolean).join(' · ')];
+    case 'zakup': return [`Kupione${ile}`, [z.cena > 0 && (z.ile > 1 ? `${zl(z.cena * z.ile)} (po ${zl(z.cena)})` : zl(z.cena)), z.sklep, z.stareKoniec && 'stare się skończyło', z.hist && 'z historii'].filter(Boolean).join(' · ')];
     case 'otwarte': return ['Otwarte', ''];
     case 'koniec': return ['Skończyło się', ''];
     case 'trwa': return ['Jeszcze nie otwarte', 'poprzednie nadal starcza'];
@@ -141,7 +142,7 @@ export function widokProduktu(id) {
       ${wiersz('Notatka', p.notatka)}
     </dl>
     ${w.otwarteOd && !w.naZapas && w.cykli < 2 ? html`<p class="cicho">Klikaj „Skończyło się” w dniu, gdy opakowanie się kończy. Po dwóch takich cyklach prognoza opiera się na Twoim zużyciu.</p>` : ''}
-    <h2>Historia</h2>
+    <div class="naglowek"><h2>Historia</h2><button class="pigulka" data-a="historia" data-id="${id}">Dodaj historię</button></div>
     ${z.length ? html`<ul class="wpisy">${z.map(x => { const [a, b] = opisZdarzenia(x); return html`<li><button data-a="wpis" data-id="${x.id}"><time>${dataKrotko(x.data)}</time><span><b>${a}</b>${b && html`<small>${b}</small>`}</span>${ik('olowek')}</button></li>`; })}</ul>` : html`<p class="cicho">Nic tu jeszcze nie ma.</p>`}
     ${w.cykle.length ? html`<h2>Zakończone cykle</h2><ul class="wpisy proste">${w.cykle.slice().reverse().map(c => html`<li><span><b>${P.roznica(c.od, c.do)} ${dniOdm(P.roznica(c.od, c.do))}</b><small>${data(c.od)} – ${data(c.do)}${c.pewny ? '' : ', data końca z prognozy'}</small></span></li>`)}</ul>` : ''}`;
 }
@@ -201,6 +202,8 @@ export function widokFormularza(id) {
     ${!p ? html`<fieldset><legend>Co masz teraz</legend>
       <label class="pole">Od kiedy używasz obecnego opakowania<input type="date" name="otwarteOd" max="${dzis()}"></label>
       <p class="podpowiedz">Zostaw puste, jeśli nic nie jest otwarte. Wystarczy data w przybliżeniu.</p>
+      <button type="button" class="guzik cichy" data-a="historia-nowego">Dodaj historię</button>
+      <p class="podpowiedz" id="info-historii" role="status">Masz daty wcześniejszych zakupów? Prognoza od razu będzie dokładniejsza.</p>
       <label class="pole tylko-zapas">Ile nieotwartych leży w zapasie<input name="zapas" inputmode="numeric" autocomplete="off" value="0"></label>
     </fieldset>` : ''}
 
@@ -217,7 +220,7 @@ const oknoGora = t => html`<div class="okno-gora"><h2>${t}</h2><button class="ok
 
 /** Szczegóły zakupu: nowego albo już zapisanego (z). */
 export function oknoZakupu(p, z) {
-  const w = prognoza(p), staryTrwa = !w.naZapas && (z ? true : w.otwarteOd && w.koniec !== null && w.dni > 0);
+  const w = prognoza(p), staryTrwa = !w.naZapas && (z ? !z.hist : w.otwarteOd && w.koniec !== null && w.dni > 0);
   return html`<form method="dialog" novalidate>${oknoGora(z ? 'Popraw zakup' : `Kupione: ${p.nazwa}`)}
     <div class="pole">Ile opakowań<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button><input name="ile" inputmode="numeric" value="${z?.ile ?? 1}" aria-label="Ile opakowań"><button type="button" data-krok="1" aria-label="Więcej">+</button></div></div>
     <div class="dwa rowne"><label class="pole">Cena za opakowanie<input name="cena" placeholder="zł" inputmode="decimal" autocomplete="off" value="${w0(z?.cena)}"></label>
@@ -241,8 +244,72 @@ export const oknoZapasu = (p, ile, usun) => html`<form method="dialog" novalidat
   <button class="guzik szeroki" value="tak">Zapisz</button>
   ${usun ? html`<button class="tekstowy grozny" value="usun" formnovalidate>Usuń ten wpis</button>` : ''}</form>`;
 
+export const wierszHistorii = (w = {}) => html`<div class="para-dat"><input type="date" name="od" value="${w.od}" max="${dzis()}" aria-label="Data zakupu albo otwarcia"><span class="tylko-pary">–</span><input type="date" class="tylko-pary" name="do" value="${w.do}" max="${dzis()}" aria-label="Data końca"><button type="button" class="okragly" data-usun-date aria-label="Usuń ten wiersz">${ik('krzyzyk')}</button></div>`;
+
+/** Wcześniejsze zakupy albo zakończone opakowania wpisywane ręcznie. */
+export const oknoHistorii = ({ tryb = 'zakupy', wiersze = [{}, {}, {}] } = {}, zImportem) => html`<form method="dialog" novalidate id="historia" data-tryb="${tryb}">${oknoGora('Dodaj historię')}
+  <div class="wybor">
+    <label><input type="radio" name="tryb" value="zakupy"${zaznacz(tryb === 'zakupy')}><span>Daty zakupów</span></label>
+    <label><input type="radio" name="tryb" value="pary"${zaznacz(tryb === 'pary')}><span>Od – do</span></label>
+  </div>
+  <p class="tylko-zakupy">Wpisz daty kolejnych zakupów, razem z ostatnim. Odstępy między nimi pokażą, na ile starcza opakowanie.</p>
+  <p class="tylko-pary">Wpisz, kiedy opakowanie było otwarte i kiedy się skończyło. Przy tym, którego używasz teraz, drugą datę zostaw pustą.</p>
+  <div id="daty">${wiersze.map(wierszHistorii)}</div>
+  <button type="button" class="guzik cichy" data-dodaj-date>Dodaj kolejną</button>
+  <p class="blad" role="alert"></p>
+  <button class="guzik szeroki" value="tak">Zapisz</button>
+  ${zImportem ? html`<button class="tekstowy" value="import" formnovalidate>Wklej z maili lub historii zamówień</button>` : ''}</form>`;
+
+export const oknoKopiowania = tekst => html`<form method="dialog">${oknoGora('Skopiuj prompt ręcznie')}
+  <p>Telefon nie pozwolił skopiować. Przytrzymaj tekst, wybierz „Zaznacz wszystko”, a potem „Kopiuj”.</p>
+  <label class="pole">Prompt<textarea rows="8" readonly>${tekst}</textarea></label></form>`;
+
 export const oknoPytania = (tytul, tekst, tak) => html`<form method="dialog">${oknoGora(tytul)}<p>${tekst}</p>
   <div class="akcje"><button class="guzik" value="tak">${tak}</button><button class="guzik cichy" value="">Anuluj</button></div></form>`;
+
+// ───────── Import historii ─────────
+
+export function widokImportu(imp) {
+  return html`${gora('Import historii', '#/ustawienia')}<div id="import">${imp.grupy ? podgladImportu(imp) : html`
+    <p>Claude zamieni maile z zamówień albo historię ze sklepu na listę, którą ta aplikacja rozumie.</p>
+    <ol class="kroki">
+      <li><p>Skopiuj prompt i wklej go w rozmowie z Claude'em.</p><button class="guzik" data-a="kopiuj-prompt">Skopiuj prompt dla Claude'a</button></li>
+      <li><p>Pod promptem wklej maile albo historię zamówień i wyślij.</p></li>
+      <li><label class="pole">Skopiuj odpowiedź i wklej ją tutaj<textarea id="tekst-importu" rows="7" autocapitalize="off" autocomplete="off" spellcheck="false">${imp.tekst}</textarea></label></li>
+    </ol>
+    <p class="blad" id="blad-importu" role="alert"></p>
+    <button class="guzik szeroki" data-a="podglad-importu">Pokaż podgląd</button>
+    <p class="cicho">Prompt zawiera nazwy Twoich produktów, żeby zakupy od razu do nich pasowały.</p>
+    <details><summary>Jak wygląda ten format</summary><pre>${PRZYKLAD}</pre><p class="cicho">Jedna linia to jeden zakup. Wymagane są tylko data i produkt. Kolejne pola: ${NAGLOWEK.split(';').slice(2).join(', ')}. Cena jest za jedno opakowanie.</p></details>`}</div>`;
+}
+
+const ileZakupow = n => `${n} ${odm(n, 'zakup', 'zakupy', 'zakupów')}`;
+
+/** Wszystko, co zostanie zapisane, do sprawdzenia i poprawienia. */
+export function podgladImportu(imp) {
+  const { cele, nowe, zakupy } = ulozImport(imp), listaProduktow = produkty().toSorted((a, b) => a.nazwa.localeCompare(b.nazwa, 'pl'));
+  const grupa = (g, i) => {
+    const cel = cele.find(c => c.grupy.includes(i)), pierwsza = cel?.grupy[0] === i, w = cel?.prognoza;
+    const inne = imp.grupy.map((x, j) => ({ id: `g:${j}`, nazwa: `Razem z: ${x.nazwa}`, cel: x.cel, j })).filter(x => x.j !== i && x.cel === 'nowy');
+    // Do tej grupy dołączono już inne, więc sama nie może dołączyć dalej.
+    const zbiera = imp.grupy.some(x => x.cel === `g:${i}`);
+    return html`<fieldset><legend>${g.nazwa}</legend>
+      <label class="pole">Dopisz do<select data-cel="${i}">${opcje([{ id: 'nowy', nazwa: 'Nowy produkt' }, ...listaProduktow.map(p => ({ id: `p:${p.id}`, nazwa: p.nazwa })), ...(zbiera ? [] : inne), { id: 'pomin', nazwa: 'Nie importuj' }], g.cel)}</select></label>
+      ${g.doSprawdzenia ? html`<p class="podpowiedz uwaga">Dopasowane po podobnej nazwie. Sprawdź, czy to ten produkt.</p>` : ''}
+      ${g.cel === 'nowy' ? html`<label class="pole">Nazwa<input data-nazwa-grupy="${i}" value="${g.nazwa}" maxlength="120" autocomplete="off"></label>
+        <label class="pole">Kategoria<select data-kategoria-grupy="${i}">${opcje(kategorie(), g.kategoria)}</select></label>` : ''}
+      ${g.cel === 'pomin' ? '' : html`<ul class="do-importu">${g.wiersze.map((x, j) => html`<li><label><input type="checkbox" data-zakup="${i}:${j}"${zaznacz(x.wejdzie)}>
+        <span><b>${zRokiem(x.data)}</b><small>${[x.ile > 1 && `${x.ile} szt.`, x.cena && `${x.ile > 1 ? 'po ' : ''}${zl(x.cena)}`, x.sklep].filter(Boolean).join(' · ')}</small></span>${x.powod && html`<em>${x.powod}</em>`}</label></li>`)}</ul>
+      ${pierwsza && w ? html`<p class="wynik">${w.zrodlo === 'historia' ? `Starcza na ok. ${w.naIle} ${dniOdm(w.naIle)}, ${P.opisZrodla(w)}.` : w.naIle ? `Starcza na ok. ${w.naIle} ${dniOdm(w.naIle)}, ${P.opisZrodla(w)}.` : 'Za mało dat na prognozę. Po zapisaniu wpisz w produkcie, na ile zwykle starcza.'}</p>` : ''}`}
+    </fieldset>`;
+  };
+  return html`<p>Nic nie jest jeszcze zapisane. Sprawdź listę i odznacz to, czego nie chcesz.</p>
+    ${imp.grupy.map(grupa)}
+    ${imp.bledy.length ? html`<h2>Tych linii nie umiem odczytać</h2><ul class="wpisy proste">${imp.bledy.map(b => html`<li><span><b>${b.powod}</b><small>${b.linia}</small></span></li>`)}</ul>` : ''}
+    ${imp.uwagi.length ? html`<h2>Uwagi od Claude'a</h2><ul class="wpisy proste">${imp.uwagi.map(u => html`<li><span>${u}</span></li>`)}</ul>` : ''}
+    <button class="guzik szeroki" data-a="zapisz-import"${{ __html: zakupy.length ? '' : ' disabled' }}>${zakupy.length ? `Zapisz ${ileZakupow(zakupy.length)}${nowe.length ? ` i ${nowe.length} ${odm(nowe.length, 'nowy produkt', 'nowe produkty', 'nowych produktów')}` : ''}` : 'Nic nie jest zaznaczone'}</button>
+    <button class="tekstowy" data-a="popraw-tekst">Wróć do wklejonego tekstu</button>`;
+}
 
 // ───────── Ustawienia ─────────
 
@@ -264,6 +331,8 @@ export function stanPolaczenia() {
 
 export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1></header>
   <h2>Arkusz Google</h2><div id="polaczono">${stanPolaczenia()}</div>
+  <h2>Historia zakupów</h2><p>Masz maile z zamówień albo historię ze sklepu? Aplikacja policzy z nich, na ile co starcza.</p>
+  <div class="akcje"><a class="guzik cichy" href="#/import">Import historii</a></div>
   <h2>Kategorie</h2>
   <ul class="kategorie">${kategorie().map(k => html`<li><input value="${k.nazwa}" data-kat="${k.id}" maxlength="40" aria-label="Nazwa kategorii">${k.id !== 'inne' ? html`<button class="okragly" data-a="usun-kategorie" data-id="${k.id}" aria-label="Usuń kategorię ${k.nazwa}">${ik('kosz')}</button>` : ''}</li>`)}</ul>
   <form id="nowa-kategoria" class="dwa"><label class="pole">Nowa kategoria<input name="nazwa" maxlength="40" autocomplete="off"></label><button class="guzik cichy">Dodaj</button></form>

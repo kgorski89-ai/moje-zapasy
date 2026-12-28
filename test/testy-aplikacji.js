@@ -2,27 +2,15 @@
 // UWAGA: czyszczą dane podglądu (tylko localhost). W konsoli podglądu wpisz:
 //   (await import('/test/testy-aplikacji.js')).default()
 import { udawanyGoogle } from '/test/udawany-google.js';
+import { cz, czystyPodglad, dymek, dzien, idz, karta, klik, q, qa, wpisz, wyniki } from '/test/pomoc.js';
 
 export default async function testy() {
-  if (location.hostname !== 'localhost') throw new Error('Tylko na localhost');
   const D = await import('/js/dane.js'), Y = await import('/js/synchronizacja.js');
-  const { S } = D;
-  const w = [], cz = ms => new Promise(r => setTimeout(r, ms));
-  const ok = (n, jest, ma) => { const z = JSON.stringify(jest) === JSON.stringify(ma); w.push(`${z ? 'OK  ' : 'BŁĄD'} ${n}${z ? '' : ` – jest ${JSON.stringify(jest)}, miało być ${JSON.stringify(ma)}`}`); };
-  const q = s => document.querySelector(s), qa = s => [...document.querySelectorAll(s)];
-  const klik = async (s, ms = 60) => { const e = typeof s === 'string' ? q(s) : s; if (!e) throw new Error(`Brak ${s}`);
-    const zamkniecie = e.closest('#okno') && !e.dataset.krok ? new Promise((r, zle) => { q('#okno').addEventListener('close', r, { once: true }); setTimeout(() => zle(new Error('Okno się nie zamknęło')), 5000); }) : null;
-    e.click(); await zamkniecie; await cz(ms); };
-  const idz = async h => { location.hash = h; await cz(80); };
-  const wpisz = (form, dane) => Object.entries(dane).forEach(([k, v]) => { const e = form.elements[k]; if (e.type === 'checkbox') e.checked = v; else e.value = v; form.dispatchEvent(new Event('x')); (e.length && !e.tagName ? e[0] : e).dispatchEvent(new Event('input', { bubbles: true })); });
-  const dymek = t => { const b = qa('#dymek button').find(x => x.textContent === t); if (!b) throw new Error(`Brak w dymku: ${t}`); return b; };
-  const karta = nazwa => qa('.karta').find(k => k.querySelector('strong')?.textContent === nazwa);
+  const { S } = D, { w, ok } = wyniki();
   const dodaj = async dane => { await idz('#/nowy'); wpisz(q('#formularz'), dane); q('#formularz').requestSubmit(); await cz(100); return D.produkty().find(p => p.nazwa === dane.nazwa); };
-  const dzien = async d => { globalThis.__dzis = d; await idz('#/ustawienia'); await idz('#/'); };
 
   // Czysty podgląd
-  await Y.rozlacz(); S.rek.clear(); S.kolejka.clear();
-  await new Promise(r => { const o = indexedDB.open('zakupy-cykliczne'); o.onsuccess = () => { const t = o.result.transaction(['rekordy', 'kolejka'], 'readwrite'); t.objectStore('rekordy').clear(); t.objectStore('kolejka').clear(); t.oncomplete = r; }; });
+  await czystyPodglad(D, Y);
   const g = await udawanyGoogle();
 
   // ── Dodawanie produktów

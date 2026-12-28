@@ -7,6 +7,7 @@ import { wstaw } from './html.js';
 import { skanuj, zamknijSkaner, przygotujCzytnik, zapiszUstawieniaSkanera } from './skaner.js';
 import { znajdzNazwe } from './bazy.js';
 import { zmniejsz, idZdjecia } from './zdjecia.js';
+import { bladHistorii, wpisyZHistorii, promptDlaClaude, czytajTekst, ustawCel, ulozImport } from './historia.js';
 
 const P = globalThis.Prognoza;
 const $ = s => document.querySelector(s);
@@ -20,7 +21,7 @@ const przewiniecia = new Map(), stos = [];
 function rysuj() {
   clearTimeout(zegarRysowania); zegarRysowania = null;
   const [a = '', b] = trasa();
-  const widoki = { '': W.widokGlowny, produkt: () => W.widokProduktu(b), nowy: () => W.widokFormularza(), edytuj: () => W.widokFormularza(b), ustawienia: W.widokUstawien };
+  const widoki = { '': W.widokGlowny, produkt: () => W.widokProduktu(b), nowy: () => W.widokFormularza(), edytuj: () => W.widokFormularza(b), ustawienia: W.widokUstawien, import: () => W.widokImportu(imp) };
   wstaw(ekran, (widoki[a] ?? W.widokGlowny)());
   for (const l of document.querySelectorAll('#menu a')) l.toggleAttribute('aria-current', l.dataset.m === a);
   if ($('#formularz')) dopasujFormularz();
@@ -47,7 +48,7 @@ let zegarRysowania = null;
 function rysujZaChwile() { clearTimeout(zegarRysowania); zegarRysowania = setTimeout(rysuj, 900); }
 
 // Zmiany z tła nie mogą skasować tego, co właśnie wpisujesz.
-const wpisuje = () => ['nowy', 'edytuj'].includes(trasa()[0]) || ekran.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
+const wpisuje = () => ['nowy', 'edytuj', 'import'].includes(trasa()[0]) || ekran.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
 function odswiez() { if (!wpisuje() && !zegarRysowania) rysuj(); }
 
 // ───────── Dymek i okna ─────────
@@ -65,17 +66,27 @@ function otworz(tresc) {
   wstaw(okno, tresc);
   okno.returnValue = '';
   okno.showModal();
-  return new Promise(r => okno.addEventListener('close', () => r({ wynik: okno.returnValue, f: Object.fromEntries(new FormData(okno.querySelector('form'))) }), { once: true }));
+  return new Promise(r => okno.addEventListener('close', () => r({ wynik: okno.returnValue, f: Object.fromEntries(new FormData(okno.querySelector('form'))), form: okno.querySelector('form') }), { once: true }));
 }
 okno.addEventListener('click', e => {
   if (e.target === okno) return okno.close('');
+  if (e.target.closest('[data-dodaj-date]')) { const d = $('#daty'); d.insertAdjacentHTML('beforeend', W.wierszHistorii().__html); d.lastElementChild.querySelector('input').focus(); return; }
+  const usun = e.target.closest('[data-usun-date]');
+  if (usun) return usun.closest('.para-dat').remove();
   const k = e.target.closest('[data-krok]');
   if (!k) return;
   const i = k.parentElement.querySelector('input');
   i.value = Math.min(99, Math.max(+(i.dataset.min ?? 1), (parseInt(i.value, 10) || 0) + +k.dataset.krok));
 });
+okno.addEventListener('change', e => { if (e.target.name === 'tryb') e.target.form.dataset.tryb = e.target.value; });
 okno.addEventListener('submit', e => {
   if (e.submitter?.value !== 'tak') return;
+  if (e.target.id === 'historia') {
+    const blad = bladHistorii(datyZOkna(e.target));
+    e.target.querySelector('.blad').textContent = blad;
+    if (blad) e.preventDefault();
+    return;
+  }
   const zla = [...okno.querySelectorAll('input[type=date]')].find(d => !d.checkValidity());
   if (zla) { e.preventDefault(); zla.reportValidity(); }
 });
@@ -164,6 +175,69 @@ const akcje = {
     powiedz(`Usunięto: ${p.nazwa}.`, { n: 'Cofnij', fn: () => { zapisz({ ...S.rek.get(p.id), usun: 0 }); rysuj(); } });
   },
 };
+
+// ───────── Historia i import ─────────
+
+const datyZOkna = form => ({ tryb: form.elements.tryb.value, wiersze: [...form.querySelectorAll('.para-dat')].map(w => ({ od: w.querySelector('[name=od]').value, do: w.querySelector('[name=do]').value })) });
+const cofnijWszystkie = rekordy => ({ n: 'Cofnij', fn: () => { zapisz(...rekordy.map(r => ({ ...S.rek.get(r.id), usun: 1 }))); rysuj(); } });
+const skadPrognoza = p => { const w = prognoza(p); return w.zrodlo === 'historia' ? ` Starcza na ok. ${w.naIle} dni, ${P.opisZrodla(w)}.` : ''; };
+
+akcje.historia = async p => {
+  const { wynik, form } = await otworz(W.oknoHistorii({}, true));
+  if (wynik === 'import') return idz('#/import');
+  if (wynik !== 'tak') return;
+  const { wpisy, pominiete } = wpisyZHistorii(p.id, datyZOkna(form)), bylo = pominiete ? ` Pominięte, bo już są: ${pominiete}.` : '';
+  if (!wpisy.length) return powiedz('Te daty są już w historii.');
+  zapisz(...wpisy); rysuj();
+  powiedz(`Dopisane wpisy: ${wpisy.length}.${bylo}${skadPrognoza(p)}`, cofnijWszystkie(wpisy));
+};
+
+/** Przy nowym produkcie daty czekają w formularzu i zapisują się razem z nim. */
+async function historiaNowego(formularz) {
+  const { wynik, form } = await otworz(W.oknoHistorii(formularz.historia));
+  if (wynik !== 'tak' || !formularz.isConnected) return;
+  const daty = datyZOkna(form);
+  daty.wiersze = daty.wiersze.filter(w => w.od);
+  formularz.historia = daty;
+  $('#info-historii').textContent = `Wpisane z historii: ${daty.wiersze.length}. Zapiszą się razem z produktem.`;
+}
+
+const pustyImport = () => ({ tekst: '', grupy: null, bledy: [], uwagi: [] });
+let imp = pustyImport();
+const rysujImport = () => wstaw($('#import'), W.podgladImportu(imp));
+
+const akcjeImportu = {
+  'kopiuj-prompt': async () => {
+    const prompt = promptDlaClaude();
+    try { await navigator.clipboard.writeText(prompt); powiedz('Skopiowane. Wklej w rozmowie z Claude\'em.'); } catch { await otworz(W.oknoKopiowania(prompt)); }
+  },
+  'podglad-importu': () => {
+    const wynik = czytajTekst(imp.tekst);
+    if (!wynik.grupy.length) { $('#blad-importu').textContent = !imp.tekst.trim() ? 'Najpierw wklej odpowiedź Claude\'a.' : wynik.bledy[0] ? `Nie znalazłem żadnego zakupu. ${wynik.bledy[0].powod} Linia: ${wynik.bledy[0].linia}` : 'Nie znalazłem żadnego zakupu w tym tekście.'; return; }
+    Object.assign(imp, wynik);
+    rysuj(); scrollTo(0, 0);
+  },
+  'popraw-tekst': () => { imp.grupy = null; rysuj(); scrollTo(0, 0); },
+  'zapisz-import': () => {
+    const { nowe, zakupy } = ulozImport(imp);
+    if (!zakupy.length) return;
+    zapisz(...nowe, ...zakupy);
+    navigator.storage?.persist?.();
+    imp = pustyImport();
+    location.replace('#/');
+    powiedz(`Zapisane zakupy: ${zakupy.length}${nowe.length ? `, nowe produkty: ${nowe.length}` : ''}.`, cofnijWszystkie([...nowe, ...zakupy]));
+  },
+};
+
+/** Zmiana w podglądzie od razu przelicza prognozę, a nic jeszcze nie zapisuje. */
+function zmianaImportu(pole) {
+  const { cel, nazwaGrupy, kategoriaGrupy, zakup } = pole.dataset;
+  if (cel) ustawCel(imp, +cel, pole.value);
+  else if (nazwaGrupy) imp.grupy[nazwaGrupy].nazwa = tekst(pole.value) || imp.grupy[nazwaGrupy].nazwa;
+  else if (kategoriaGrupy) imp.grupy[kategoriaGrupy].kategoria = pole.value;
+  else if (zakup) { const [i, j] = zakup.split(':'); imp.grupy[i].wiersze[j].wybor = pole.checked; } else return;
+  rysujImport();
+}
 
 // ───────── Formularz produktu ─────────
 
@@ -265,6 +339,7 @@ const akcjeFormularza = {
   'zrob-zdjecie': () => { const p = $('#plik-zdjecia'); p.setAttribute('capture', 'environment'); p.click(); },
   'z-galerii': () => { const p = $('#plik-zdjecia'); p.removeAttribute('capture'); p.click(); },
   'usun-zdjecie': form => pokazZdjecie(form, null),
+  'historia-nowego': historiaNowego,
 };
 
 async function wybranoZdjecie(pole) {
@@ -321,6 +396,11 @@ function zapiszFormularz(form) {
   if (f.otwarteOd && f.otwarteOd <= dzis()) start.push(noweZdarzenie(nowy.id, 'otwarte', f.otwarteOd));
   const zapas = nowe.naZapas ? naCalkowita(f.zapas, 0, 99, 0) : 0;
   if (zapas) start.push({ ...noweZdarzenie(nowy.id, 'stan', dzis(), { zapas }), utw: Date.now() + 1 });
+  if (form.historia) {
+    // Otwarcie z tego formularza jest pewniejsze niż to samo opakowanie wpisane w historii.
+    const { wpisy } = wpisyZHistorii(nowy.id, form.historia);
+    start.push(...wpisy.filter(z => z.rodzaj !== 'otwarte' || !f.otwarteOd));
+  }
   zapisz(nowy, ...start, ...rekordZdjecia(form, nowy.id));
   navigator.storage?.persist?.();
   powiedz(`Dodano: ${nowy.nazwa}.`, { n: 'Dodaj następny', fn: () => idz('#/nowy') });
@@ -363,6 +443,7 @@ ekran.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const { a, id } = b.dataset;
+  if (akcjeImportu[a]) return akcjeImportu[a]();
   if (akcjeFormularza[a]) return akcjeFormularza[a]($('#formularz'));
   if (akcje[a]) { const p = produkt(id); if (p) akcje[a](p, b); return; }
   if (a === 'wstecz' && stos.length > 1) { e.preventDefault(); history.back(); }
@@ -380,6 +461,7 @@ ekran.addEventListener('click', async e => {
 });
 
 ekran.addEventListener('input', e => {
+  if (e.target.id === 'tekst-importu') { imp.tekst = e.target.value; $('#blad-importu').textContent = ''; return; }
   if (!e.target.closest('#formularz')) return;
   $('#blad-formularza').textContent = '';
   if (e.target.name === 'ean') wpisanoKod(e.target);
@@ -388,6 +470,7 @@ ekran.addEventListener('input', e => {
 
 ekran.addEventListener('change', async e => {
   if (e.target.id === 'plik-zdjecia') return wybranoZdjecie(e.target);
+  if (e.target.closest('#import')) return zmianaImportu(e.target);
   if (e.target.closest('#ustawienia-skanera')) {
     const f = Object.fromEntries(new FormData(e.target.form)), stan = $('#stan-czytnika');
     zapiszUstawieniaSkanera({ czytnik: f.czytnik, wibracje: f.wibracje === 'on', dzwiek: f.dzwiek === 'on' });

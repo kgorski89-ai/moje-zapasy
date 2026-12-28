@@ -5,12 +5,13 @@ import { pelnyKod } from './dane.js';
 const BAZY = { food: 'Open Food Facts', petfood: 'Open Pet Food Facts', beauty: 'Open Beauty Facts', product: 'Open Products Facts' };
 const tekst = t => String(t ?? '').replace(/\s+/g, ' ').trim();
 
+const MIARY = [[/^(kg|g|ml|l)$/], [/^cl$/, 'ml', 10], [/^tabl/, 'tabletki'], [/^porcj/, 'porcje'], [/^(szt|kaps|saszet)/, 'szt.']];
+
 /** „1,5 kg” → { ile: 1.5, jednostka: 'kg' }. Zapisów typu „6 x 100 g” nie zgadujemy. */
 export function wielkosc(opis) {
-  const m = tekst(opis).toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|ml|cl|l)\b\.?$/);
-  if (!m) return null;
-  const ile = parseFloat(m[1].replace(',', '.'));
-  return !ile ? null : m[2] === 'cl' ? { ile: ile * 10, jednostka: 'ml' } : { ile, jednostka: m[2] };
+  const m = tekst(opis).toLowerCase().match(/^(\d+(?:[.,]\d+)?)\s*(\p{L}+)\.?$/u), miara = m && MIARY.find(([w]) => w.test(m[2]));
+  const ile = miara ? parseFloat(m[1].replace(',', '.')) * (miara[2] ?? 1) : 0;
+  return ile ? { ile, jednostka: miara[1] ?? m[2] } : null;
 }
 
 export function opiszProdukt(p) {

@@ -123,5 +123,32 @@ export default function testy() {
   s = P.policz({ przypomnij: 7, parametry: [{ od: '', tryb: 'czas', szacunek: 56 }, { od: '2027-02-10', tryb: 'czas', szacunek: 80 }] }, kr, '2027-02-10');
   ok('7. poprawiony szacunek działa też na otwarte opakowanie', s.koniec, '2027-02-28');
 
+  // ── Historia dopisana do produktu, który już ma wpisy
+  const h = (data, reszta) => z('zakup', data, { hist: true, ...reszta });
+  s = P.policz(czas(90), [z('otwarte', '2026-12-05'), h('2026-08-01'), h('2026-09-29'), h('2026-11-29')], '2026-12-28');
+  ok('8. otwarte 6 dni po zakupie to nie cykl 6-dniowy', [s.nauka.map(x => x.dni), s.otwarteOd, s.naIle, s.zapas], [[59, 61], '2026-12-05', 60, 0]);
+  s = P.policz(czas(90), [z('otwarte', '2026-11-29'), h('2026-08-01'), h('2026-09-29'), h('2026-11-29')], '2026-12-28');
+  ok('8. zakup i otwarcie tego samego dnia', [s.nauka.map(x => x.dni), s.otwarteOd, s.zapas, s.koniec], [[59, 61], '2026-11-29', 0, '2027-01-28']);
+  s = P.policz(czas(60), [z('otwarte', '2026-12-05'), h('2026-08-01'), h('2026-09-29'), h('2026-12-10')], '2026-12-28');
+  ok('8. zakup zaraz po otwarciu to następne opakowanie', [s.nauka.map(x => x.dni), s.otwarteOd, s.zapas], [[59], '2026-12-05', 1]);
+  s = P.policz(czas(null), [h('2026-06-01'), h('2026-07-31'), h('2026-08-04'), h('2026-11-28')], '2026-12-28');
+  ok('8. dokupione po 4 dniach nie skraca prognozy', [s.nauka.map(x => x.dni / x.sztuk), s.naIle], [[60, 60], 60]);
+  s = P.policz(czas(null), [h('2026-08-01'), h('2026-08-01'), h('2026-11-29')], '2026-12-28');
+  ok('8. dwa zakupy jednego dnia', s.nauka.map(x => [x.dni, x.sztuk]), [[120, 2]]);
+  s = P.policz(czas(null), [h('2026-08-01', { ile: 2 }), h('2026-11-29', { ile: 2 })], '2026-12-28');
+  ok('8. po 2 sztuki w zamówieniu', [s.naIle, s.koniec], [60, '2027-03-29']);
+  s = P.policz(karma(), [h('2026-08-01'), h('2026-09-18'), h('2026-11-05', { ile: 2 })], '2026-11-20');
+  ok('8. na zapas: druga sztuka leży', [s.otwarteOd, s.zapas, s.koniecOtwartego], ['2026-11-05', 1, '2026-12-23']);
+  s = P.policz(karma(), [h('2026-11-01', { ile: 2 }), z('otwarte', '2026-11-05')], '2026-11-20');
+  ok('8. na zapas: otwarte 4 dni po zakupie', [s.nauka.length, s.otwarteOd, s.zapas], [0, '2026-11-05', 1]);
+  s = P.policz(karma(), [h('2026-11-01', { ile: 2 }), z('otwarte', '2026-12-20')], '2026-12-28');
+  ok('8. na zapas: otwarte 49 dni po zakupie to druga sztuka', [s.nauka.map(x => x.dni), s.otwarteOd, s.zapas, s.prosba], [[49], '2026-12-20', 0, null]);
+  s = P.policz(karma(), [...k1, h('2026-09-01'), h('2026-10-15')], '2026-12-02');
+  ok('8. historia sprzed prawdziwych wpisów', [s.nauka.map(x => x.dni), s.otwarteOd, s.zapas], [[44, 47], '2026-12-01', 1]);
+  s = P.policz(czas(90), [...kr, z('cykl', '2026-10-01', { od: '2026-08-01' }), z('cykl', '2026-12-08', { od: '2026-10-03' })], '2026-12-28');
+  ok('8. pary dat dopisane później', [s.naIle, s.otwarteOd, s.nauka.length], [64, '2026-12-10', 2]);
+  s = P.policz(czas(56), [h('2026-10-01'), z('zakup', '2026-11-20')], '2026-11-20');
+  ok('8. prawdziwy wcześniejszy zakup po historii', [s.otwarteOd, s.zapas, s.nauka.length], ['2026-10-01', 1, 0]);
+
   return w;
 }
