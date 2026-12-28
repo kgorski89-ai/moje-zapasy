@@ -1,0 +1,65 @@
+# Zakupy cykliczne – mapa kodu i zasady
+
+Prywatna PWA na telefon z Androidem: liczy, kiedy skończy się produkt, i przypomina o zakupie. Folder i repozytorium nazywają się `moje-zapasy`. Czysty JavaScript (moduły ES), bez frameworka, kroku budowania i AI. Dane są w telefonie i w Arkuszu Google.
+
+Ogólne zasady dla wszystkich aplikacji: `../ZASADY_APLIKACJI.md`. Przeczytaj je przed większą zmianą. Ustalenia i zakres: `SPEC.md` (początek pliku ma pierwszeństwo przed resztą). Instrukcja dla Karola: `README.md`.
+
+## Gdzie co jest
+
+Najpierw znajdź miejsce wyszukiwaniem, potem czytaj tylko ten fragment. Pliki `app.js`, `widoki.js` i `Kod.gs` są podzielone nagłówkami `// ───────── Nazwa ─────────`.
+
+| Plik | Co w nim jest | Kiedy tu zajrzeć |
+|---|---|---|
+| `docs/js/config.js` | numer wersji, kategorie, jednostki, okresy dawki, adres Ceneo | nowa wersja, listy |
+| `docs/js/prognoza.js` | czysta logika prognozy, dostępna jako `globalThis.Prognoza` | kiedy coś się skończy |
+| `docs/js/dane.js` | IndexedDB: rekordy, kolejka, ustawienia (`S`) | zapis i odczyt, nowe pole |
+| `docs/js/synchronizacja.js` | wysyłka do Arkusza w tle, ponawianie, klucz | połączenie z Arkuszem |
+| `docs/js/widoki.js` | HTML ekranów i okien (`widok…`, `okno…`), nie zmienia danych | treść i układ ekranu |
+| `docs/js/app.js` | nawigacja, formularz, reakcje na dotknięcia, dymek z „Cofnij” | działanie przycisków |
+| `docs/js/skaner.js`, `docs/js/zxing/` | aparat, czytnik telefonu i zapasowy ZXing | skanowanie |
+| `docs/js/bazy.js`, `docs/js/zdjecia.js` | nazwa produktu po kodzie, zmniejszanie zdjęć | dodawanie produktu |
+| `docs/js/historia.js` | wpisywanie historii i import tekstu | import |
+| `docs/js/wydatki.js` | sumy wydatków | ekran Wydatki |
+| `docs/js/kopia.js`, `docs/js/xlsx.js` | eksport do Excela i odtwarzanie | kopia danych |
+| `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony | nowa ikona |
+| `docs/css/app.css` | wygląd; kolory jasne i ciemne są zmiennymi na początku | styl |
+| `docs/sw.js` | praca bez internetu | nowy plik w `docs/` |
+| `google/Kod.gs` | skrypt Arkusza: menu, klucz, zapis, cotygodniowy mail | Arkusz i mail |
+| `test/` | testy, udawany aparat i Google, `serwer.py` | po każdej zmianie |
+
+## Testy
+
+Uruchom `python test/serwer.py 8766`, otwórz `http://localhost:8766` i wykonaj w konsoli strony:
+
+```js
+const r = [];
+for (const t of ['prognozy', 'aplikacji', 'historii', 'maila', 'kopii', 'skanera']) {
+  const w = await (await import(`/test/testy-${t}.js`)).default(), b = w.filter(x => !x.startsWith('OK'));
+  r.push(`${t}: ${w.length - b.length} z ${w.length}`, ...b);
+}
+r
+```
+
+Testy czyszczą dane podglądu, tylko na localhost. Nowa funkcja i naprawiony błąd dostają test. Prawdziwy aparat i konto Google sprawdza Karol.
+
+Testy skanera zależą od czasu, więc karta musi być widoczna. W zasłoniętym podglądzie potrafią nie przejść mimo sprawnej aplikacji: powtórz je w widocznym oknie albo w Chrome uruchomionym z `--headless=new`.
+
+## Publikacja
+
+1. Podbij wersję w `docs/js/config.js` (`WERSJA`) i w `docs/sw.js` (`PAMIEC`).
+2. Zapis w Gicie i `git push` na `main`. GitHub Pages publikuje folder `docs/`.
+3. Porównaj pliki na stronie z lokalnymi, potem napisz Karolowi, co sprawdzić na telefonie.
+4. Gdy zmienia się `google/Kod.gs`: podbij `WERSJA` w nim i oczekiwaną wersję w `test/testy-maila.js`. Karol wkleja plik ręcznie. Wdrożenie: Zarządzaj wdrożeniami → Nowa wersja, nigdy „Nowe wdrożenie”.
+
+## Pułapki
+
+- **`Kod.gs` kończy się dokładną kopią `prognoza.js`.** Zmieniaj tylko `docs/js/prognoza.js`, potem odśwież kopię. Pilnuje tego test maila.
+- **Telefon ma działać ze starszym skryptem.** Funkcje wymagające nowszego sprawdzają go przez `skryptOd()` w `synchronizacja.js`.
+- **Nowy adres w internecie** dopisz do `connect-src` w `docs/index.html`, inaczej przeglądarka go zablokuje.
+- **Nowy plik w `docs/js/`** dopisz do `PLIKI` w `docs/sw.js`, inaczej aplikacja nie otworzy się bez internetu.
+- **Repozytorium jest publiczne.** Klucz jest w telefonie i we właściwościach skryptu. Adresów Arkusza i skryptu nie wpisuj do plików.
+- **Wspólny adres z innymi aplikacjami.** Baza nazywa się `zakupy-cykliczne`, pamięci `zakupy-…`. `sw.js` usuwa tylko własne.
+- **Nic nie znika naprawdę:** usunięcie to znacznik `usun: 1`. Nowe pola są opcjonalne, nazw zapisanych pól nie zmieniaj.
+- **Skaner nie może zawiesić się po cichu:** każde czekanie ma limit czasu, a zapasową drogą jest zdjęcie kodu.
+- **`policz()` w `prognoza.js` ma ponad 200 linii.** Zmieniaj ją małymi krokami i po każdym uruchom testy prognozy.
+- Interfejs i rozmowa po polsku, w tekstach półpauza (–), nigdy długa pauza.
