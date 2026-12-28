@@ -110,7 +110,7 @@ export function prognoza(p) {
   return pamiec.get(klucz);
 }
 
-export const ostatniaCena = pid => zdarzenia(pid).find(z => z.rodzaj === 'zakup' && z.cena > 0) ?? null;
+export const ostatniaCena = pid => P.ostatniaCena(zdarzenia(pid));
 
 export function noweZdarzenie(pid, rodzaj, data, reszta = {}) {
   return { id: noweId(), typ: 'zdarzenie', pid, rodzaj, data, utw: Date.now(), ...reszta };

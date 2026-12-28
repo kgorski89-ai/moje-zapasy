@@ -1,11 +1,12 @@
 // Wygląd ekranów. Nic tu nie zmienia danych.
 import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena } from './dane.js';
-import { stan as sync, doWyslania, wstrzymaneZdjecia } from './synchronizacja.js';
+import { stan as sync, doWyslania, wstrzymaneZdjecia, umieMail } from './synchronizacja.js';
 import { html, ik } from './html.js';
 import { adresCeneo, JEDNOSTKI, OKRESY, okresSlownie, WERSJA } from './config.js';
 import { adresZdjecia } from './zdjecia.js';
 import { ustawienia as skaner, ostatniRaport } from './skaner.js';
 import { NAGLOWEK, PRZYKLAD, ulozImport } from './historia.js';
+import { wydatki } from './wydatki.js';
 
 const P = globalThis.Prognoza;
 
@@ -15,6 +16,7 @@ const naDate = d => new Date(`${d}T12:00:00Z`);
 const f = (opcje) => { const x = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', ...opcje }); return d => x.format(naDate(d)); };
 const dzienMiesiac = f({ day: 'numeric', month: 'long' }), zRokiem = f({ day: 'numeric', month: 'long', year: 'numeric' });
 const krotka = f({ day: 'numeric', month: '2-digit' }), krotkaZRokiem = f({ day: 'numeric', month: '2-digit', year: 'numeric' });
+const miesiacRok = f({ month: 'long', year: 'numeric' }), nazwaMiesiaca = f({ month: 'long' }), skrotMiesiaca = f({ month: 'short' });
 const blisko = d => Math.abs(P.roznica(dzis(), d)) < 300;
 export const data = d => (blisko(d) ? dzienMiesiac(d) : zRokiem(d));
 const dataKrotko = d => (blisko(d) ? krotka(d) : krotkaZRokiem(d));
@@ -313,7 +315,43 @@ export function podgladImportu(imp) {
     <button class="tekstowy" data-a="popraw-tekst">Wróć do wklejonego tekstu</button>`;
 }
 
+// ───────── Wydatki ─────────
+
+const pierwszyDzien = m => `${m}-01`;
+
+function slupki({ slupki: l, miesiac }) {
+  const maks = Math.max(...l.map(x => x.suma));
+  if (l.length < 2 || !maks) return '';
+  return html`<div class="slupki" role="group" aria-label="Wydatki w kolejnych miesiącach">${l.map(x => html`<button data-a="miesiac" data-m="${x.m}" aria-pressed="${String(x.m === miesiac)}" aria-label="${miesiacRok(pierwszyDzien(x.m))}: ${zl(x.suma)}" title="${zl(x.suma)}">
+    <span><i style="height:${x.suma ? Math.max(3, Math.round(x.suma / maks * 100)) : 0}%"></i></span>${skrotMiesiaca(pierwszyDzien(x.m))}</button>`)}</div>`;
+}
+
+export function widokWydatkow(wybrany) {
+  const w = wydatki(wybrany), m = pierwszyDzien(w.miesiac), przed = w.poprzedni && nazwaMiesiaca(pierwszyDzien(w.poprzedni));
+  const strzalka = (cel, ikona, opis) => (cel ? html`<button class="okragly" data-a="miesiac" data-m="${cel}" aria-label="${opis}">${ik(ikona)}</button>` : html`<span class="okragly"></span>`);
+  const maks = Math.max(...w.kategorie.map(k => k.suma), 1);
+  return html`<header class="gora"><h1>Wydatki</h1></header>
+    <section class="karta miesiac">
+      <div class="miesiac-gora">${strzalka(w.poprzedni, 'wstecz', 'Poprzedni miesiąc')}<h2>${miesiacRok(m)}</h2>${strzalka(w.nastepny, 'dalej', 'Następny miesiąc')}</div>
+      <p class="kwota">${zl(w.suma)}</p>
+      ${w.przedtem !== null ? html`<p class="porownanie">${przed}: ${zl(w.przedtem)}${w.srednia !== null ? ` · średnio miesięcznie: ${zl(Math.round(w.srednia))}` : ''}</p>` : ''}
+      ${slupki(w)}
+    </section>
+    ${!w.saCeny ? html`<p class="cicho">Wpisuj cenę przy zakupie: dotknij strzałki obok „Kupione”. Tu zobaczysz, ile i na co wydajesz.</p>` : ''}
+    ${w.kategorie.length ? html`<h2>Kategorie</h2><ul class="wpisy proste kategorie-kwoty">${w.kategorie.map(k => html`<li><span><b>${k.nazwa}</b>${w.przedtem !== null ? html`<small>${przed}: ${zl(k.przedtem)}</small>` : ''}<i style="width:${Math.round(k.suma / maks * 100)}%"></i></span><strong>${zl(k.suma)}</strong></li>`)}</ul>` : ''}
+    <h2>Zakupy</h2>
+    ${w.bezCeny ? html`<p class="cicho">${ileZakupow(w.bezCeny)} bez ceny, nie ${odm(w.bezCeny, 'jest wliczony', 'są wliczone', 'jest wliczonych')}. Dotknij, żeby ją dopisać.</p>` : ''}
+    ${w.lista.length ? html`<ul class="wpisy">${w.lista.map(z => html`<li><button data-a="wpis" data-id="${z.id}"><time>${dataKrotko(z.data)}</time><span><b>${produkt(z.pid).nazwa}</b>${[z.ile > 1 && `${z.ile} szt.`, z.sklep].some(Boolean) ? html`<small>${[z.ile > 1 && `${z.ile} szt.`, z.sklep].filter(Boolean).join(' · ')}</small>` : ''}</span>${z.cena > 0 ? html`<strong>${zl(P.kwota(z))}</strong>` : html`<em>Dodaj cenę</em>`}</button></li>`)}</ul>` : html`<p class="cicho">W tym miesiącu nie ma zakupów.</p>`}`;
+}
+
 // ───────── Ustawienia ─────────
+
+export function stanMaila() {
+  if (!S.set.url) return '';
+  return html`<h2>Cotygodniowy mail</h2>${!umieMail() ? html`<p>Najpierw wklej w Arkuszu nową wersję pliku Kod.gs. Opis: README.md, część „Cotygodniowy mail”.</p>`
+    : S.set.mail ? html`<p>Lista zakupów przychodzi w soboty między 16:00 a 16:30 na adres ${S.set.mail}.</p><div class="akcje"><button class="guzik cichy" data-a="mail">Wyślij mi ją teraz</button></div>`
+    : html`<p>Wyłączony. Włączysz go na komputerze: w Arkuszu wybierz Zakupy cykliczne → 3. Włącz cotygodniowy mail.</p>`}`;
+}
 
 export function stanPolaczenia() {
   const s = S.set;
@@ -333,6 +371,7 @@ export function stanPolaczenia() {
 
 export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1></header>
   <h2>Arkusz Google</h2><div id="polaczono">${stanPolaczenia()}</div>
+  <div id="o-mailu">${stanMaila()}</div>
   <h2>Historia zakupów</h2><p>Masz maile z zamówień albo historię ze sklepu? Aplikacja policzy z nich, na ile co starcza.</p>
   <div class="akcje"><a class="guzik cichy" href="#/import">Import historii</a></div>
   <h2>Kategorie</h2>

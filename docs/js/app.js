@@ -17,11 +17,12 @@ const ekran = $('#ekran'), okno = $('#okno'), dymek = $('#dymek');
 
 const trasa = () => location.hash.replace(/^#\/?/, '').split('/');
 const przewiniecia = new Map(), stos = [];
+let miesiac = null; // wybrany na ekranie wydatków, null = bieżący
 
 function rysuj() {
   clearTimeout(zegarRysowania); zegarRysowania = null;
   const [a = '', b] = trasa();
-  const widoki = { '': W.widokGlowny, produkt: () => W.widokProduktu(b), nowy: () => W.widokFormularza(), edytuj: () => W.widokFormularza(b), ustawienia: W.widokUstawien, import: () => W.widokImportu(imp) };
+  const widoki = { '': W.widokGlowny, produkt: () => W.widokProduktu(b), nowy: () => W.widokFormularza(), edytuj: () => W.widokFormularza(b), ustawienia: W.widokUstawien, wydatki: () => W.widokWydatkow(miesiac), import: () => W.widokImportu(imp) };
   wstaw(ekran, (widoki[a] ?? W.widokGlowny)());
   for (const l of document.querySelectorAll('#menu a')) l.toggleAttribute('aria-current', l.dataset.m === a);
   if ($('#formularz')) dopasujFormularz();
@@ -174,7 +175,7 @@ const akcje = {
     if (wynik === 'tak') { const zapas = naCalkowita(f.zapas, 0, 99, 0); dopisz(p, 'stan', dzis(), { zapas }, `Zapisane: w zapasie ${zapas}.`); }
   },
   'usun-produkt': async p => {
-    const { wynik } = await otworz(W.oknoPytania(`Usunąć „${p.nazwa}”?`, 'Produkt zniknie z listy razem z historią. W Arkuszu zostanie z oznaczeniem „usunięte”.', 'Usuń'));
+    const { wynik } = await otworz(W.oknoPytania(`Usunąć „${p.nazwa}”?`, 'Produkt zniknie z listy razem z historią i wydatkami. W Arkuszu zostanie z oznaczeniem „usunięte”.', 'Usuń'));
     if (wynik !== 'tak') return;
     zapisz({ ...p, usun: 1 });
     idz('#/');
@@ -482,6 +483,12 @@ ekran.addEventListener('click', async e => {
   if (akcje[a]) { const p = produkt(id); if (p) akcje[a](p, b); return; }
   if (a === 'wstecz' && stos.length > 1) { e.preventDefault(); history.back(); }
   if (a === 'wpis') poprawWpis(id);
+  if (a === 'miesiac') { miesiac = b.dataset.m; rysuj(); (ekran.querySelector(`.slupki [data-m="${miesiac}"]`) ?? ekran.querySelector('[data-a=miesiac]'))?.focus({ preventScroll: true }); }
+  if (a === 'mail') {
+    b.disabled = true; powiedz('Wysyłam mail…');
+    try { await Y.odRazu(); powiedz(`Mail poszedł na adres ${(await Y.wyslijMail()).adres}.`); } catch (x) { powiedz(x.message); }
+    b.disabled = false;
+  }
   if (a === 'wyslij') { await Y.odRazu(); powiedz(Y.stan.blad ?? 'Wszystko zapisane w Arkuszu.'); }
   if (a === 'rozlacz') {
     const { wynik } = await otworz(W.oknoPytania('Odłączyć telefon?', S.kolejka.size ? `Uwaga: ${S.kolejka.size} zmian nie dotarło jeszcze do Arkusza. Zostaną w telefonie.` : 'Dane zostaną i w telefonie, i w Arkuszu, ale przestaną się synchronizować.', 'Odłącz'));
@@ -548,9 +555,10 @@ addEventListener('hashchange', przejscie);
 addEventListener('zmiana-danych', () => { Y.synchronizujZaChwile(); });
 addEventListener('dane-z-arkusza', odswiez);
 addEventListener('stan-synchronizacji', () => {
-  const a = $('#wysylka'), b = $('#polaczono');
+  const a = $('#wysylka'), b = $('#polaczono'), c = $('#o-mailu');
   if (a) wstaw(a, W.stanWysylki());
   if (b && !b.contains(document.activeElement)) wstaw(b, W.stanPolaczenia());
+  if (c && !c.contains(document.activeElement)) wstaw(c, W.stanMaila());
 });
 addEventListener('online', () => Y.odRazu());
 

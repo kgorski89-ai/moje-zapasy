@@ -24,6 +24,10 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 18. **Dawka** może być dzienna, tygodniowa albo miesięczna (miesiąc = 365/12 dnia). Zmiana okresu to zmiana dawki, więc działa od wybranego dnia.
 19. **„Nie wiem”:** produkt bez czasu i bez dawki jest dozwolony. Prognoza powstaje po pierwszym zakończonym cyklu.
 20. **Zakup przy dodawaniu produktu** zapisuje się jak zwykłe „Kupione” (z ceną, więc wejdzie do wydatków). Data „od kiedy używasz” późniejsza niż zakup przesuwa początek zużycia i nie jest cyklem do nauki.
+21. **Wyzwalacz maila** działa codziennie po 16:00, a skrypt wysyła mail tylko w sobotę. Dokładność 15 minut Google podaje dla wyzwalacza codziennego. Gdy sobotnia wysyłka zawiedzie, skrypt ponawia ją następnego dnia.
+22. **Mail i aplikacja liczą to samo:** `google/Kod.gs` kończy się dokładną kopią `docs/js/prognoza.js`. Po zmianie prognozy trzeba odświeżyć kopię, pilnuje tego test.
+23. **Linki z Arkusza:** kolumna „Link” w karcie „Produkty” jest jedyną, którą aplikacja czyta z Arkusza. Pusta komórka usuwa link. Gdy link zmieniono też w telefonie, wygrywa telefon.
+24. **Wydatki** liczą się z zakupów z ceną, według daty zakupu. „Ostatnie 4 tygodnie” to 28 dni razem z dniem wysłania maila. Usunięty produkt znika też z wydatków.
 
 ### Etapy
 

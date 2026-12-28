@@ -373,5 +373,23 @@ var Prognoza = (function () {
     return w.zrodlo === 'dawka' ? 'z dawki' : w.zrodlo === 'szacunek' ? 'z Twojego szacunku' : '';
   }
 
-  return { policz: policz, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
+  // ───────── Pieniądze i mail: te same reguły w aplikacji i w skrypcie Google ─────────
+
+  function kwota(z) { return z.rodzaj === 'zakup' && z.cena > 0 ? z.cena * (z.ile || 1) : 0; }
+
+  /** Wydatki od dnia do dnia, razem z oboma. */
+  function suma(zdarzenia, od, doDnia) {
+    return Math.round(zdarzenia.reduce(function (s, z) { return !z.usun && z.data >= od && z.data <= doDnia ? s + kwota(z) : s; }, 0) * 100) / 100;
+  }
+
+  function ostatniaCena(zdarzenia) {
+    return zdarzenia.reduce(function (m, z) {
+      return !kwota(z) || z.usun || (m && (m.data > z.data || (m.data === z.data && (m.utw || 0) > (z.utw || 0)))) ? m : z;
+    }, null);
+  }
+
+  // Do maila idzie to, co widać w „Kup teraz” i „Wkrótce”, poza produktami z zapasem.
+  function doMaila(w) { return w.status === 'kup' || (w.status === 'wkrotce' && !(w.naZapas && w.zapas)); }
+
+  return { policz: policz, kwota: kwota, suma: suma, ostatniaCena: ostatniaCena, doMaila: doMaila, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
 })();

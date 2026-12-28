@@ -1,7 +1,7 @@
 // Udawany Google: prawdziwy plik google/Kod.gs działa w przeglądarce na arkuszu trzymanym w pamięci.
 export async function udawanyGoogle() {
   const { default: uruchom } = await import('/test/kod-gs.js');
-  const wl = new Map(), karty = new Map(), maile = [], g = { siec: true, opoznienie: 0, zapytan: 0, bazy: {}, pytania: [] };
+  const wl = new Map(), karty = new Map(), maile = [], g = { siec: true, opoznienie: 0, zapytan: 0, bazy: {}, pytania: [], okna: [], odpowiedz: {}, teraz: null };
   let nr = 0, blokada = false;
 
   class Zakres {
@@ -19,6 +19,8 @@ export async function udawanyGoogle() {
     getValues() { return Array.from({ length: this.ile }, (_, i) => Array.from({ length: this.szer }, (_, j) => this.a.dane[this.w + i]?.[this.k + j] ?? '')); }
     setNumberFormat(f) { for (let j = 0; j < this.szer; j++) this.a.format[this.k + j] = f; return this; }
     setFontWeight() { return this; }
+    setNote(t) { this.a.notatka = t; return this; }
+    getRichTextValues() { return this.getValues().map((x, i) => x.map((v, j) => (typeof v === 'string' ? { getLinkUrl: () => this.a.ukryte?.[`${this.w + i}/${this.k + j}`] ?? null } : null))); }
   }
   class Karta {
     constructor(nazwa) { Object.assign(this, { nazwa, dane: [], format: [], maks: 5 }); }
@@ -27,17 +29,19 @@ export async function udawanyGoogle() {
     getMaxRows() { return this.maks; }
     insertRowsAfter(_, ile) { this.maks += ile; }
     setFrozenRows() {} hideColumns() {}
-    protect() { const p = { setDescription: () => p, setWarningOnly: () => p }; return p; }
+    protect() { const p = this.ochrona = { setDescription: t => { p.opis = t; return p; }, setWarningOnly: () => p, setUnprotectedRanges: z => { p.wolne = z; return p; } }; return p; }
+    getProtections() { return this.ochrona ? [this.ochrona] : []; }
   }
   const skoroszyt = { getId: () => 'A1', getName: () => 'Zakupy cykliczne', getUrl: () => 'https://docs.google.com/spreadsheets/d/A1', getSheetByName: n => karty.get(n) ?? null, insertSheet: n => { const k = new Karta(n); karty.set(n, k); return k; } };
-  const ui = { alert: () => 'YES', ButtonSet: { OK: 1, YES_NO: 2 }, Button: { YES: 'YES' } };
+  const ui = { alert: (a, b) => { g.okna.push(`${a}: ${b}`); return 'YES'; }, prompt: (a, b) => { g.okna.push(`${a}: ${b}`); return { getSelectedButton: () => g.odpowiedz.guzik ?? 'OK', getResponseText: () => g.odpowiedz.tekst ?? '' }; }, ButtonSet: { OK: 1, YES_NO: 2, OK_CANCEL: 3 }, Button: { YES: 'YES', OK: 'OK' } };
+  const wyzwalacze = [], nowyWyzwalacz = funkcja => { const t = { funkcja, getHandlerFunction: () => funkcja }, b = new Proxy({}, { get: (_, n) => (...x) => { if (n === 'create') { wyzwalacze.push(t); return t; } t[n] = x[0] ?? true; return b; } }); return b; };
   const uslugi = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => wl.get(k) ?? null, setProperty: (k, v) => wl.set(k, String(v)), setProperties: o => Object.entries(o).forEach(([k, v]) => wl.set(k, String(v))) }) },
-    SpreadsheetApp: { getUi: () => ui, getActiveSpreadsheet: () => skoroszyt, openById: () => skoroszyt, flush() {} },
+    SpreadsheetApp: { getUi: () => ui, getActiveSpreadsheet: () => skoroszyt, openById: () => skoroszyt, flush() {}, ProtectionType: { SHEET: 'SHEET' } },
     LockService: { getScriptLock: () => ({ waitLock() { if (blokada) throw new Error('Blokada'); blokada = true; }, releaseLock() { blokada = false; } }) },
-    Utilities: { getUuid: () => `uuid-${++nr}`, formatDate: d => d.toISOString(), base64EncodeWebSafe: t => btoa(t).replace(/\+/g, '-').replace(/\//g, '_') },
+    Utilities: { getUuid: () => `uuid-${++nr}`, formatDate: (d, tz, wzor) => { const c = Object.fromEntries(new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).formatToParts(wzor === 'yyyy-MM-dd' && g.teraz || d).map(x => [x.type, x.value])); return `${c.year}-${c.month}-${c.day}${wzor === 'yyyy-MM-dd' ? '' : ` ${c.hour}:${c.minute}:${c.second}`}`; }, base64EncodeWebSafe: t => btoa(t).replace(/\+/g, '-').replace(/\//g, '_') },
     MailApp: { sendEmail: m => maile.push(m) }, Session: { getEffectiveUser: () => ({ getEmail: () => 'ja@example.com' }) },
-    ScriptApp: { getService: () => ({ getUrl: () => `${location.origin}/exec` }) },
+    ScriptApp: { getService: () => ({ getUrl: () => `${location.origin}/exec` }), getProjectTriggers: () => [...wyzwalacze], deleteTrigger: t => wyzwalacze.splice(wyzwalacze.indexOf(t), 1), newTrigger: nowyWyzwalacz },
     HtmlService: { createHtmlOutput: t => t }, ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
   };
   const f = uruchom(uslugi);
@@ -56,9 +60,9 @@ export async function udawanyGoogle() {
     if (g.opoznienie) await new Promise(r => setTimeout(r, g.opoznienie));
     if (!g.siec) throw new TypeError('Failed to fetch');
     let odp = f.doPost({ postData: { contents: o.body } });
-    if (g.staryskrypt) odp = JSON.stringify({ ...JSON.parse(odp), wersja: '0.1' });
+    if (g.staryskrypt) odp = JSON.stringify({ ...JSON.parse(odp), wersja: '0.1', mail: undefined });
     if (g.zgubOdpowiedz) { g.zgubOdpowiedz = false; throw new TypeError('Failed to fetch'); }
     return new Response(odp, { status: 200 });
   };
-  return Object.assign(g, f, { karty, maile, wl, wiersze: n => karty.get(n).dane.filter((x, i) => i > 1).map(x => x.slice(1)) });
+  return Object.assign(g, f, { karty, maile, wl, wyzwalacze, wiersze: n => karty.get(n).dane.filter((x, i) => i > 1).map(x => x.slice(1)) });
 }

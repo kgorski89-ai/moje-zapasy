@@ -24,21 +24,26 @@ async function wyslij(akcja, dane, { url, klucz }) {
 }
 
 // Skrypt przyjmuje zdjęcia od wersji 0.2. Starszy by je pominął, więc do czasu jego wymiany czekają w kolejce.
-const umieZdjecia = () => { const [a, b] = String(S.set.skrypt ?? '0.0').split('.').map(Number); return a > 0 || b >= 2; };
+const skryptOd = wersja => { const [a, b] = String(S.set.skrypt ?? '0.0').split('.').map(Number); return a > 0 || b >= wersja; };
+const umieZdjecia = () => skryptOd(2);
+export const umieMail = () => skryptOd(4);
 const zdjecie = id => S.rek.get(id)?.typ === 'zdjecie';
 export const doWyslania = () => [...S.kolejka].filter(id => S.rek.has(id) && (!zdjecie(id) || umieZdjecia()));
 export const wstrzymaneZdjecia = () => (S.set.skrypt && !umieZdjecia() ? [...S.kolejka].filter(zdjecie).length : 0);
 
+/** Cotygodniowy mail od razu, na adres ustawiony w Arkuszu. */
+export const wyslijMail = () => wyslij('mail', {}, S.set);
+
 export const sprawdz = (url, klucz) => wyslij('stan', {}, { url, klucz });
 
 export async function polacz(url, klucz, arkusz) {
-  await zapiszUstawienia({ url, klucz, rewizja: 0, arkusz: arkusz.nazwa, arkuszUrl: arkusz.url, skrypt: arkusz.wersja });
+  await zapiszUstawienia({ url, klucz, rewizja: 0, arkusz: arkusz.nazwa, arkuszUrl: arkusz.url, skrypt: arkusz.wersja, mail: arkusz.mail ?? null });
   await wyslijWszystkoOdNowa(); // to, co Arkusz już ma, skrypt pominie
   Object.assign(stan, { blad: null, klucz: false });
   return synchronizuj();
 }
 
-export const rozlacz = () => zapiszUstawienia({ url: null, klucz: null, rewizja: 0, arkusz: null, arkuszUrl: null, kiedy: null, skrypt: null });
+export const rozlacz = () => zapiszUstawienia({ url: null, klucz: null, rewizja: 0, arkusz: null, arkuszUrl: null, kiedy: null, skrypt: null, mail: null });
 
 let zegar, prob = 0, jeszczeRaz = false;
 
@@ -66,7 +71,7 @@ export async function synchronizuj() {
       if (S.set.url !== polaczenie) return;
       await wyslane(paczka);
       const zmiana = await przyjmij(r.rekordy);
-      await zapiszUstawienia({ rewizja: r.rewizja, kiedy: Date.now(), skrypt: r.wersja });
+      await zapiszUstawienia({ rewizja: r.rewizja, kiedy: Date.now(), skrypt: r.wersja, mail: r.mail ?? null });
       if (zmiana) dispatchEvent(new Event('dane-z-arkusza'));
     } while (doWyslania().length || jeszczeRaz);
     prob = 0; stan.blad = null;

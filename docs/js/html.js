@@ -7,6 +7,7 @@ export const wstaw = (el, h) => { el.innerHTML = fmt(h); };
 
 const rys = {
   wstecz: '<path d="M15 5l-7 7 7 7"/>',
+  dalej: '<path d="M9 5l7 7-7 7"/>',
   wdol: '<path d="m6 9.5 6 6 6-6"/>',
   ptaszek: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
   olowek: '<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5z"/>',

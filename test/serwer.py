@@ -17,7 +17,7 @@ class H(http.server.BaseHTTPRequestHandler):
         dane = f.read_bytes() if ok else b"404"
         if p == "/test/kod-gs.js":  # Kod.gs jako moduł, bo zabezpieczenia strony nie pozwalają uruchamiać tekstu
             ok, f = True, Path("x.js")
-            dane = ("export default ({ " + USLUGI + " }) => {\n" + (R / "google/Kod.gs").read_text("utf-8") + "\nreturn { doPost, doGet, przygotuj, zmienKlucz, wyslijLink };\n};").encode()
+            dane = ("export default ({ " + USLUGI + " }) => {\n" + (R / "google/Kod.gs").read_text("utf-8") + "\nreturn { doPost, doGet, przygotuj, zmienKlucz, wyslijLink, wlaczMail, wylaczMail, cotygodniowyMail, trescMaila_, link_ };\n};").encode()
         self.send_response(200 if ok else 404)
         typ = TYPY.get(f.suffix, "application/octet-stream")
         self.send_header("Content-Type", typ + ("; charset=utf-8" if typ != "application/wasm" else ""))
