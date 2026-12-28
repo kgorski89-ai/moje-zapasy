@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="pl"><meta charset="utf-8"><title>Testy – Zakupy cykliczne</title>
+<body style="font:15px/1.5 system-ui;margin:24px"><h1 id="t">Testy…</h1><pre id="w"></pre>
+<script src="/js/prognoza.js"></script>
+<script type="module">
+  const wyniki = (await import('/test/testy-prognozy.js')).default();
+  const zle = wyniki.filter(x => x.startsWith('BŁĄD')).length;
+  document.querySelector('#t').textContent = zle ? `Błędy: ${zle} z ${wyniki.length}` : `Wszystkie testy przeszły (${wyniki.length})`;
+  document.querySelector('#w').textContent = wyniki.join('\n');
+</script></body></html>

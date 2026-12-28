@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="pl"><meta charset="utf-8"><title>Podgląd w ramkach telefonu</title>
+<body style="margin:0;background:#888;display:flex;gap:12px;padding:12px">
+<script>
+  // ramki.html?#/|#/nowy – każdy ekran w osobnej ramce o szerokości telefonu
+  for (const e of decodeURIComponent(location.search.slice(1)).split('|')) document.body.insertAdjacentHTML('beforeend', `<iframe src="/${e}" style="width:375px;height:780px;border:0;border-radius:18px;flex:none"></iframe>`);
+</script></body></html>

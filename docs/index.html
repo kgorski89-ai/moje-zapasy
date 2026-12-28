@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <title>Zakupy cykliczne</title>
+  <meta name="description" content="Prywatna aplikacja: co się kończy i kiedy kupić.">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#eceef1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/ikona-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <main id="ekran"></main>
+  <nav id="menu" aria-label="Główne">
+    <a href="#/" data-m=""><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16M4 12h11M4 17.5h6"/></svg>Kończy się</a>
+    <a href="#/nowy" data-m="nowy"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Dodaj</a>
+    <a href="#/ustawienia" data-m="ustawienia"><svg class="ik" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Ustawienia</a>
+  </nav>
+  <div id="dymek" role="status" aria-live="polite"></div>
+  <dialog id="okno"></dialog>
+  <noscript>Ta aplikacja wymaga włączonego JavaScriptu.</noscript>
+  <script src="js/prognoza.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+// Wygląd ekranów. Nic tu nie zmienia danych.
+import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena } from './dane.js';
+import { stan as sync } from './synchronizacja.js';
+import { html, ik } from './html.js';
+import { CENEO, JEDNOSTKI, WERSJA } from './config.js';
+
+const P = globalThis.Prognoza;
+
+// ───────── Teksty ─────────
+
+const naDate = d => new Date(`${d}T12:00:00Z`);
+const f = (opcje) => { const x = new Intl.DateTimeFormat('pl-PL', { timeZone: 'UTC', ...opcje }); return d => x.format(naDate(d)); };
+const dzienMiesiac = f({ day: 'numeric', month: 'long' }), zRokiem = f({ day: 'numeric', month: 'long', year: 'numeric' });
+const krotka = f({ day: 'numeric', month: '2-digit' }), krotkaZRokiem = f({ day: 'numeric', month: '2-digit', year: 'numeric' });
+const blisko = d => Math.abs(P.roznica(dzis(), d)) < 300;
+export const data = d => (blisko(d) ? dzienMiesiac(d) : zRokiem(d));
+const dataKrotko = d => (blisko(d) ? krotka(d) : krotkaZRokiem(d));
+export const dzienSlownie = d => ({ 0: 'dziś', '-1': 'wczoraj', 1: 'jutro' })[P.roznica(dzis(), d)] ?? data(d);
+export const zl = n => new Intl.NumberFormat('pl-PL', { style: 'currency', currency: 'PLN', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }).format(n);
+const liczba = n => new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 3, useGrouping: false }).format(n);
+const dniOdm = n => (Math.abs(n) === 1 ? 'dzień' : 'dni');
+const odm = (n, jeden, kilka, wiele) => (n === 1 ? jeden : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? kilka : wiele);
+export const bezpiecznyLink = u => (/^https?:\/\//i.test(u ?? '') ? u : null);
+
+/** Jedno zdanie: co się z produktem dzieje. */
+export function opisStanu(w) {
+  const zapas = w.zapas && w.otwarteOd ? (w.naZapas ? ` · w zapasie: ${w.zapas}` : ' · następne już kupione') : '';
+  if (w.skonczone) return `Skończyło się ${dzienSlownie(w.koniec)}`;
+  if (!w.otwarteOd && w.zapas) return `${w.zapas} ${odm(w.zapas, 'nieotwarte', 'nieotwarte', 'nieotwartych')}${w.koniec ? `, od dziś do ${data(w.koniec)}` : ''}`;
+  if (!w.otwarteOd) return 'Kliknij „Kupione”, gdy kupisz';
+  if (!w.koniec) return `Otwarte ${dzienSlownie(w.otwarteOd)}, nie wiem jeszcze, na ile starczy${zapas}`;
+  if (w.dni < 0) return `Miało się skończyć ${dzienSlownie(w.koniec)}`;
+  return `Do ${w.dni < 2 ? { 0: 'dziś', 1: 'jutra' }[w.dni] : data(w.koniec)}${zapas}`;
+}
+
+function licznik(w) {
+  const [a, b] = w.dni === null ? ['?', 'dni'] : w.dni > 999 ? ['999+', 'dni'] : w.dni > 0 ? [w.dni, dniOdm(w.dni)] : w.dni === 0 && !w.skonczone ? ['0', 'dni'] : ['0', 'brak'];
+  return html`<span class="licznik"><b>${a}</b><small>${b}</small></span>`;
+}
+
+/** Poziom zapasu: ile zostało w otwartym opakowaniu, dalej pełne opakowania z zapasu. */
+function poziom(w) {
+  if (w.koniec === null) return '';
+  const nastepne = Math.min(w.zapas, 5);
+  return html`<span class="poziom" aria-hidden="true">${w.otwarteOd || w.skonczone ? html`<i><em style="width:${Math.round((w.zostalo ?? 0) * 100)}%"></em></i>` : ''}${Array.from({ length: nastepne }, () => html`<i><em style="width:100%"></em></i>`)}</span>`;
+}
+
+// ───────── Ekran główny ─────────
+
+export function linki(p) {
+  const c = ostatniaCena(p.id), link = bezpiecznyLink(p.link);
+  if (!link && !p.ean && !c) return '';
+  return html`
+    ${link && html`<a class="pigulka" href="${link}" target="_blank" rel="noopener noreferrer">${ik('koszyk')}Zamów</a>`}
+    ${p.ean && html`<a class="pigulka" href="${CENEO + p.ean}" target="_blank" rel="noopener noreferrer">${ik('metka')}Porównaj ceny</a>`}
+    ${c && html`<small class="cena">ostatnio ${zl(c.cena)} (${dataKrotko(c.data)})</small>`}`;
+}
+
+export const kupione = p => html`<span class="kupione"><button class="glowny" data-a="kupione" data-id="${p.id}" aria-label="Kupione: ${p.nazwa}">${ik('ptaszek')}Kupione</button><button class="rozwin" data-a="kupione-wiecej" data-id="${p.id}" aria-label="Kupione, z ceną i datą: ${p.nazwa}">${ik('wdol')}</button></span>`;
+
+const karta = ({ p, w }) => html`<li class="karta s-${w.status}">
+  <a class="karta-link" href="#/produkt/${p.id}">${licznik(w)}<span class="opis"><strong>${p.nazwa}</strong><small>${opisStanu(w)}</small>${poziom(w)}</span></a>
+  <div class="karta-dol">${linki(p)}${kupione(p)}</div>
+</li>`;
+
+const prosba = ({ p, w }) => html`<li class="prosba">
+  <h2>${p.nazwa}: otworzyłeś nowe opakowanie?</h2>
+  <p>Poprzednie miało się skończyć ${dzienSlownie(w.prosba.data)}, więc od tego dnia liczę następne.</p>
+  <div class="akcje">
+    <button class="guzik" data-a="potwierdz" data-id="${p.id}" data-d="${w.prosba.data}">Tak, ${dzienSlownie(w.prosba.data)}</button>
+    <button class="guzik cichy" data-a="potwierdz-data" data-id="${p.id}">Inna data</button>
+    <button class="guzik cichy" data-a="trwa" data-id="${p.id}">Jeszcze nie</button>
+  </div>
+</li>`;
+
+export function stanWysylki() {
+  const n = S.kolejka.size;
+  if (!S.set.url) return produkty().length ? html`<a class="pasek-stanu uwaga" href="#/ustawienia">Dane są tylko w tym telefonie. Połącz z Arkuszem</a>` : '';
+  if (sync.klucz) return html`<a class="pasek-stanu uwaga" href="#/ustawienia">Klucz dostępu się zmienił. Połącz telefon ponownie</a>`;
+  if (sync.blad && n) return html`<p class="pasek-stanu">${sync.blad} ${n} ${odm(n, 'zmiana czeka', 'zmiany czekają', 'zmian czeka')} na wysłanie.</p>`;
+  return '';
+}
+
+export function widokGlowny() {
+  const wszystkie = produkty().map(p => ({ p, w: prognoza(p) }))
+    .sort((a, b) => (a.w.dni ?? 1e9) - (b.w.dni ?? 1e9) || a.p.nazwa.localeCompare(b.p.nazwa, 'pl'));
+  const grupa = (tytul, s) => {
+    const l = wszystkie.filter(x => x.w.status === s);
+    return l.length ? html`<section class="g-${s}"><h2 class="grupa">${tytul}<span>${l.length}</span></h2><ul class="karty">${l.map(karta)}</ul></section>` : '';
+  };
+  const prosby = wszystkie.filter(x => x.w.prosba);
+  return html`<header class="gora"><h1>Kończy się</h1></header>
+    <div id="wysylka">${stanWysylki()}</div>
+    ${prosby.length ? html`<ul class="karty">${prosby.map(prosba)}</ul>` : ''}
+    ${wszystkie.length ? [grupa('Kup teraz', 'kup'), grupa('Wkrótce', 'wkrotce'), grupa('Na później', 'ok'), grupa('Bez prognozy', 'nieznany')]
+      : html`<div class="pusto"><p>Dodaj pierwszy produkt, na przykład karmę albo kreatynę. Aplikacja policzy, kiedy się skończy, i przypomni o zakupie.</p><a class="guzik" href="#/nowy">Dodaj produkt</a>${!S.set.url ? html`<p><a href="#/ustawienia">Mam już dane w Arkuszu</a></p>` : ''}</div>`}`;
+}
+
+// ───────── Karta produktu ─────────
+
+const gora = (tytul, wroc, reszta = '') => html`<header class="gora"><a class="okragly" href="${wroc}" aria-label="Wróć" data-a="wstecz">${ik('wstecz')}</a><h1>${tytul}</h1>${reszta}</header>`;
+
+function opisZdarzenia(z) {
+  const ile = z.ile > 1 ? `, ${z.ile} ${odm(z.ile, 'opakowanie', 'opakowania', 'opakowań')}` : '';
+  switch (z.rodzaj) {
+    case 'zakup': return [`Kupione${ile}`, [z.cena > 0 && (z.ile > 1 ? `${zl(z.cena * z.ile)} (po ${zl(z.cena)})` : zl(z.cena)), z.sklep, z.stareKoniec && 'stare się skończyło'].filter(Boolean).join(' · ')];
+    case 'otwarte': return ['Otwarte', ''];
+    case 'koniec': return ['Skończyło się', ''];
+    case 'trwa': return ['Jeszcze nie otwarte', 'poprzednie nadal starcza'];
+    case 'stan': return ['Poprawiony zapas', `w zapasie: ${z.zapas}`];
+    case 'cykl': return ['Z historii', `${data(z.od)} – ${data(z.data)}`];
+    default: return [z.rodzaj, ''];
+  }
+}
+
+export function widokProduktu(id) {
+  const p = produkt(id);
+  if (!p) return html`${gora('Nie ma takiego produktu', '#/')}`;
+  const w = prognoza(p), par = parametry(p), z = zdarzenia(id);
+  const wiersz = (n, t) => (t ? html`<div><dt>${n}</dt><dd>${t}</dd></div>` : '');
+  return html`${gora(p.nazwa, '#/', html`<a class="okragly" href="#/edytuj/${id}" aria-label="Edytuj produkt">${ik('olowek')}</a>`)}
+    <div class="karta duza s-${w.status}"><div class="karta-link">${licznik(w)}<span class="opis"><strong>${opisStanu(w)}</strong>${w.przypomnijOd && w.status !== 'kup' ? html`<small>Przypomnę od ${data(w.przypomnijOd)}</small>` : ''}${poziom(w)}</span></div>
+      <div class="karta-dol">${linki(p)}${kupione(p)}</div></div>
+    ${w.prosba ? html`<ul class="karty">${prosba({ p, w })}</ul>` : html`<div class="akcje">
+      ${w.otwarteOd && html`<button class="guzik cichy" data-a="koniec" data-id="${id}">Skończyło się</button>`}
+      ${w.naZapas && html`<button class="guzik cichy" data-a="otwarte" data-id="${id}">Otwarte</button><button class="guzik cichy" data-a="stan" data-id="${id}">Popraw zapas</button>`}
+    </div>`}
+    <dl class="dane">
+      ${wiersz('Starcza na', w.naIle && `ok. ${w.naIle} ${dniOdm(w.naIle)}, ${P.opisZrodla(w)}`)}
+      ${wiersz('Dawka', par.tryb === 'dawka' && `${liczba(par.dawka)} ${par.jednostkaDawki} dziennie`)}
+      ${wiersz('Opakowanie', par.wielkosc && `${liczba(par.wielkosc)} ${par.jednostka}`)}
+      ${wiersz('Przypomnienie', `${p.przypomnij} ${dniOdm(p.przypomnij)} przed końcem`)}
+      ${wiersz('Kategoria', kategoria(p.kategoria).nazwa)}
+      ${wiersz('Sklep', p.sklep)}
+      ${wiersz('Kod kreskowy', p.ean)}
+      ${wiersz('Notatka', p.notatka)}
+    </dl>
+    ${w.otwarteOd && !w.naZapas && w.cykli < 2 ? html`<p class="cicho">Klikaj „Skończyło się” w dniu, gdy opakowanie się kończy. Po dwóch takich cyklach prognoza opiera się na Twoim zużyciu.</p>` : ''}
+    <h2>Historia</h2>
+    ${z.length ? html`<ul class="wpisy">${z.map(x => { const [a, b] = opisZdarzenia(x); return html`<li><button data-a="wpis" data-id="${x.id}"><time>${dataKrotko(x.data)}</time><span><b>${a}</b>${b && html`<small>${b}</small>`}</span>${ik('olowek')}</button></li>`; })}</ul>` : html`<p class="cicho">Nic tu jeszcze nie ma.</p>`}
+    ${w.cykle.length ? html`<h2>Zakończone cykle</h2><ul class="wpisy proste">${w.cykle.slice().reverse().map(c => html`<li><span><b>${P.roznica(c.od, c.do)} ${dniOdm(P.roznica(c.od, c.do))}</b><small>${data(c.od)} – ${data(c.do)}${c.pewny ? '' : ', data końca z prognozy'}</small></span></li>`)}</ul>` : ''}`;
+}
+
+// ───────── Formularz produktu ─────────
+
+const opcje = (lista, wybrana) => lista.map(x => html`<option value="${x.id ?? x}"${{ __html: (x.id ?? x) === wybrana ? ' selected' : '' }}>${x.nazwa ?? x}</option>`);
+const zaznacz = b => ({ __html: b ? ' checked' : '' });
+const w0 = v => (v == null ? '' : liczba(v));
+
+export function widokFormularza(id) {
+  const p = id ? produkt(id) : null;
+  if (id && !p) return widokProduktu(id);
+  const par = p ? parametry(p) : { tryb: 'czas', jednostka: 'g', jednostkaDawki: 'g', szacunekJedn: 'dni' };
+  const w = p ? prognoza(p) : null;
+  return html`${gora(p ? 'Edytuj produkt' : 'Nowy produkt', p ? `#/produkt/${id}` : '#/')}
+  <form id="formularz" data-id="${id ?? ''}" novalidate>
+    <label class="pole">Nazwa<input name="nazwa" value="${p?.nazwa}" maxlength="120" autocomplete="off" enterkeyhint="next" required></label>
+    <label class="pole">Kategoria<select name="kategoria">${opcje(kategorie(), p?.kategoria ?? 'inne')}</select></label>
+
+    <fieldset><legend>Na ile starcza</legend>
+      <div class="wybor">
+        <label><input type="radio" name="tryb" value="czas"${zaznacz(par.tryb === 'czas')}><span>Znam czas</span></label>
+        <label><input type="radio" name="tryb" value="dawka"${zaznacz(par.tryb === 'dawka')}><span>Znam dawkę</span></label>
+      </div>
+      <div class="dwa tylko-czas"><label class="pole">Zwykle starcza na<input name="szacunek" inputmode="decimal" autocomplete="off" value="${w0(par.szacunekIle)}"></label>
+        <label class="pole">&nbsp;<select name="szacunekJedn" aria-label="Dni czy tygodnie">${opcje([{ id: 'dni', nazwa: 'dni' }, { id: 'tyg', nazwa: 'tygodni' }], par.szacunekJedn)}</select></label></div>
+      <p class="podpowiedz tylko-czas">Nie wiesz? Zostaw puste, policzę to z Twoich zakupów.</p>
+      <div class="dwa"><label class="pole">Wielkość opakowania<input name="wielkosc" inputmode="decimal" autocomplete="off" value="${w0(par.wielkosc)}"></label>
+        <label class="pole">&nbsp;<select name="jednostka" aria-label="Jednostka opakowania">${opcje(JEDNOSTKI, par.jednostka)}</select></label></div>
+      <div class="dwa tylko-dawka"><label class="pole">Zużycie dziennie<input name="dawka" inputmode="decimal" autocomplete="off" value="${w0(par.dawka)}"></label>
+        <label class="pole">&nbsp;<select name="jednostkaDawki" aria-label="Jednostka dawki">${opcje(JEDNOSTKI, par.jednostkaDawki)}</select></label></div>
+      <p class="podpowiedz wynik" id="wynik-dawki"></p>
+      ${p && html`<label class="pole ukryte" id="dawka-od">Nowa dawka od dnia<input type="date" name="dawkaOd" value="${dzis()}" min="${par.od}" max="${dzis()}"></label>
+      <div class="ukryte" id="wielkosc-dotyczy"><p class="podpowiedz">Nowa wielkość dotyczy:</p><div class="wybor">
+        <label><input type="radio" name="dotyczy" value="obecnego" checked><span>obecnego też</span></label>
+        <label><input type="radio" name="dotyczy" value="nastepnych"><span>następnych</span></label></div></div>`}
+      <label class="przelacznik"><span>Zawsze używaj mojego szacunku<small>Prognoza nie uczy się z historii</small></span><input type="checkbox" role="switch" name="tylkoSzacunek"${zaznacz(par.tylkoSzacunek)}></label>
+    </fieldset>
+
+    <fieldset><legend>Zakupy</legend>
+      <label class="przelacznik"><span>Kupuję na zapas<small>Zużycie liczy się od otwarcia, nie od zakupu</small></span><input type="checkbox" role="switch" name="naZapas"${zaznacz(par.naZapas)}></label>
+      <label class="pole">Przypomnij, ile dni przed końcem<input name="przypomnij" inputmode="numeric" autocomplete="off" value="${p?.przypomnij ?? 7}"></label>
+      <label class="pole">Sklep<input name="sklep" value="${p?.sklep}" maxlength="80" autocomplete="off"></label>
+      <label class="pole">Link do produktu w sklepie<input name="link" type="url" inputmode="url" value="${p?.link}" placeholder="https://" autocomplete="off"></label>
+      <label class="pole">Kod kreskowy<input name="ean" inputmode="numeric" value="${p?.ean}" maxlength="13" autocomplete="off"></label>
+      <p class="blad" id="blad-ean" role="alert"></p>
+    </fieldset>
+
+    ${!p ? html`<fieldset><legend>Co masz teraz</legend>
+      <label class="pole">Od kiedy używasz obecnego opakowania<input type="date" name="otwarteOd" max="${dzis()}"></label>
+      <p class="podpowiedz">Zostaw puste, jeśli nic nie jest otwarte. Wystarczy data w przybliżeniu.</p>
+      <label class="pole tylko-zapas">Ile nieotwartych leży w zapasie<input name="zapas" inputmode="numeric" autocomplete="off" value="0"></label>
+    </fieldset>` : ''}
+
+    <label class="pole">Notatka<textarea name="notatka" rows="3" maxlength="1000">${p?.notatka}</textarea></label>
+    <p class="blad" id="blad-formularza" role="alert"></p>
+    <button class="guzik szeroki">${p ? 'Zapisz zmiany' : 'Dodaj produkt'}</button>
+    ${p && html`<button type="button" class="tekstowy grozny" data-a="usun-produkt" data-id="${id}">Usuń produkt</button>`}
+  </form>`;
+}
+
+// ───────── Okna ─────────
+
+const oknoGora = t => html`<div class="okno-gora"><h2>${t}</h2><button class="okragly" value="" formnovalidate aria-label="Zamknij">${ik('krzyzyk')}</button></div>`;
+
+/** Szczegóły zakupu: nowego albo już zapisanego (z). */
+export function oknoZakupu(p, z) {
+  const w = prognoza(p), staryTrwa = !w.naZapas && (z ? true : w.otwarteOd && w.koniec !== null && w.dni > 0);
+  return html`<form method="dialog" novalidate>${oknoGora(z ? 'Popraw zakup' : `Kupione: ${p.nazwa}`)}
+    <div class="pole">Ile opakowań<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button><input name="ile" inputmode="numeric" value="${z?.ile ?? 1}" aria-label="Ile opakowań"><button type="button" data-krok="1" aria-label="Więcej">+</button></div></div>
+    <div class="dwa rowne"><label class="pole">Cena za opakowanie<input name="cena" placeholder="zł" inputmode="decimal" autocomplete="off" value="${w0(z?.cena)}"></label>
+    <label class="pole">Data<input type="date" name="data" value="${z?.data ?? dzis()}" max="${dzis()}" required></label></div>
+    <label class="pole">Sklep<input name="sklep" value="${z ? z.sklep : p.sklep}" maxlength="80" autocomplete="off"></label>
+    ${staryTrwa ? html`<label class="przelacznik"><span>Stare już się skończyło<small>Bez tego nowe liczę od końca starego</small></span><input type="checkbox" role="switch" name="stareKoniec"${zaznacz(z?.stareKoniec)}></label>` : ''}
+    ${!z && w.naZapas && !w.otwarteOd ? html`<label class="przelacznik"><span>Otwieram od razu</span><input type="checkbox" role="switch" name="otwieram"></label>` : ''}
+    <button class="guzik szeroki" value="tak">${z ? 'Zapisz' : 'Zapisz zakup'}</button>
+    ${z ? html`<button class="tekstowy grozny" value="usun" formnovalidate>Usuń ten wpis</button>` : ''}
+  </form>`;
+}
+
+export const oknoDaty = (tytul, { opis = '', data: d = dzis(), min = '', guzik = 'Zapisz', usun = false, max = dzis() } = {}) => html`<form method="dialog" novalidate>${oknoGora(tytul)}
+  ${opis && html`<p>${opis}</p>`}
+  <label class="pole">Data<input type="date" name="data" value="${d}" min="${min}" max="${max}" required></label>
+  <button class="guzik szeroki" value="tak">${guzik}</button>
+  ${usun ? html`<button class="tekstowy grozny" value="usun" formnovalidate>Usuń ten wpis</button>` : ''}</form>`;
+
+export const oknoZapasu = (p, ile, usun) => html`<form method="dialog" novalidate>${oknoGora('Popraw zapas')}
+  <div class="pole">Ile nieotwartych opakowań masz teraz<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button><input name="zapas" inputmode="numeric" value="${ile}" data-min="0" aria-label="Ile opakowań"><button type="button" data-krok="1" aria-label="Więcej">+</button></div></div>
+  <button class="guzik szeroki" value="tak">Zapisz</button>
+  ${usun ? html`<button class="tekstowy grozny" value="usun" formnovalidate>Usuń ten wpis</button>` : ''}</form>`;
+
+export const oknoPytania = (tytul, tekst, tak) => html`<form method="dialog">${oknoGora(tytul)}<p>${tekst}</p>
+  <div class="akcje"><button class="guzik" value="tak">${tak}</button><button class="guzik cichy" value="">Anuluj</button></div></form>`;
+
+// ───────── Ustawienia ─────────
+
+export function stanPolaczenia() {
+  const s = S.set;
+  if (!s.url) return html`<p>Telefon nie jest połączony. Dane są tylko w nim.</p>
+    <p class="cicho">Najprościej: otwórz na telefonie link z maila „Zakupy cykliczne: połącz telefon”. Jak go dostać, opisuje README.md.</p>
+    <details><summary>Wpisz dane ręcznie</summary><form id="polaczenie" novalidate>
+      <label class="pole">Adres skryptu<input name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <label class="pole">Klucz dostępu<input name="klucz" type="password" autocomplete="off"></label>
+      <p class="blad" id="blad-polaczenia" role="alert"></p><button class="guzik">Połącz</button></form></details>`;
+  const n = S.kolejka.size;
+  const kiedy = s.kiedy && new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Warsaw' }).format(s.kiedy);
+  return html`<p>Połączono z arkuszem ${s.arkuszUrl ? html`<a href="${bezpiecznyLink(s.arkuszUrl)}" target="_blank" rel="noopener noreferrer">${s.arkusz}</a>` : s.arkusz}.</p>
+    <p class="${sync.blad ? 'blad' : 'cicho'}">${sync.klucz ? 'Klucz dostępu się zmienił. Odłącz telefon i otwórz nowy link z maila.' : sync.trwa ? 'Wysyłam…' : sync.blad ? `${sync.blad} Spróbuję ponownie. Czeka zmian: ${n}.` : n ? `Czeka zmian: ${n}.` : kiedy ? `Wszystko zapisane, ostatnio ${kiedy}.` : ''}</p>
+    <div class="akcje"><button class="guzik cichy" data-a="wyslij">Synchronizuj teraz</button><button class="guzik cichy" data-a="rozlacz">Odłącz telefon</button></div>`;
+}
+
+export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1></header>
+  <h2>Arkusz Google</h2><div id="polaczono">${stanPolaczenia()}</div>
+  <h2>Kategorie</h2>
+  <ul class="kategorie">${kategorie().map(k => html`<li><input value="${k.nazwa}" data-kat="${k.id}" maxlength="40" aria-label="Nazwa kategorii">${k.id !== 'inne' ? html`<button class="okragly" data-a="usun-kategorie" data-id="${k.id}" aria-label="Usuń kategorię ${k.nazwa}">${ik('kosz')}</button>` : ''}</li>`)}</ul>
+  <form id="nowa-kategoria" class="dwa"><label class="pole">Nowa kategoria<input name="nazwa" maxlength="40" autocomplete="off"></label><button class="guzik cichy">Dodaj</button></form>
+  <p class="cicho wersja">Zakupy cykliczne, wersja ${WERSJA}</p>`;

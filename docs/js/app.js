@@ -1,0 +1,363 @@
+import {
+  S, wczytaj, zapisz, zapiszUstawienia, dzis, produkt, produkty, kategorie, parametry, prognoza, zdarzenia, noweId, noweZdarzenie, poprawnyKod,
+} from './dane.js';
+import * as Y from './synchronizacja.js';
+import * as W from './widoki.js';
+import { wstaw } from './html.js';
+
+const P = globalThis.Prognoza;
+const $ = s => document.querySelector(s);
+const ekran = $('#ekran'), okno = $('#okno'), dymek = $('#dymek');
+
+// ───────── Nawigacja ─────────
+
+const trasa = () => location.hash.replace(/^#\/?/, '').split('/');
+const przewiniecia = new Map(), stos = [];
+
+function rysuj() {
+  clearTimeout(zegarRysowania); zegarRysowania = null;
+  const [a = '', b] = trasa();
+  const widoki = { '': W.widokGlowny, produkt: () => W.widokProduktu(b), nowy: () => W.widokFormularza(), edytuj: () => W.widokFormularza(b), ustawienia: W.widokUstawien };
+  wstaw(ekran, (widoki[a] ?? W.widokGlowny)());
+  for (const l of document.querySelectorAll('#menu a')) l.toggleAttribute('aria-current', l.dataset.m === a);
+  if ($('#formularz')) dopasujFormularz();
+}
+
+function przejscie() {
+  if (stos.length) przewiniecia.set(stos.at(-1), scrollY);
+  const wstecz = stos.at(-2) === location.hash;
+  if (wstecz) stos.pop(); else stos.push(location.hash);
+  const [a, b] = trasa();
+  if (a === 'polacz') return polaczZLinku(b);
+  if (okno.open) okno.close('');
+  rysuj();
+  scrollTo(0, wstecz ? przewiniecia.get(location.hash) ?? 0 : 0);
+}
+
+const idz = h => { if (location.hash === h) rysuj(); else location.hash = h; };
+// Po zapisie wracamy, zamiast dokładać kolejny ekran do historii.
+const wroc = h => { if (stos.length > 1 && stos.at(-2) === h) history.back(); else location.replace(h); };
+
+let zegarRysowania = null;
+/** Po „Kupione” lista układa się od nowa dopiero po chwili, żeby drugi dotyk nie trafił w inny produkt. */
+function rysujZaChwile() { clearTimeout(zegarRysowania); zegarRysowania = setTimeout(rysuj, 900); }
+
+// Zmiany z tła nie mogą skasować tego, co właśnie wpisujesz.
+const wpisuje = () => ['nowy', 'edytuj'].includes(trasa()[0]) || ekran.contains(document.activeElement) && document.activeElement.matches('input, textarea, select');
+function odswiez() { if (!wpisuje() && !zegarRysowania) rysuj(); }
+
+// ───────── Dymek i okna ─────────
+
+let zegarDymka;
+function powiedz(tekst, ...akcje) {
+  dymek.replaceChildren(Object.assign(document.createElement('span'), { textContent: tekst }),
+    ...akcje.map(a => Object.assign(document.createElement('button'), { textContent: a.n, onclick: () => { dymek.classList.remove('widac'); a.fn(); } })));
+  dymek.classList.add('widac');
+  clearTimeout(zegarDymka);
+  zegarDymka = setTimeout(() => dymek.classList.remove('widac'), akcje.length ? 8000 : 3500);
+}
+
+function otworz(tresc) {
+  wstaw(okno, tresc);
+  okno.returnValue = '';
+  okno.showModal();
+  return new Promise(r => okno.addEventListener('close', () => r({ wynik: okno.returnValue, f: Object.fromEntries(new FormData(okno.querySelector('form'))) }), { once: true }));
+}
+okno.addEventListener('click', e => {
+  if (e.target === okno) return okno.close('');
+  const k = e.target.closest('[data-krok]');
+  if (!k) return;
+  const i = k.parentElement.querySelector('input');
+  i.value = Math.min(99, Math.max(+(i.dataset.min ?? 1), (parseInt(i.value, 10) || 0) + +k.dataset.krok));
+});
+okno.addEventListener('submit', e => {
+  if (e.submitter?.value !== 'tak') return;
+  const zla = [...okno.querySelectorAll('input[type=date]')].find(d => !d.checkValidity());
+  if (zla) { e.preventDefault(); zla.reportValidity(); }
+});
+
+const naLiczbe = t => { const n = parseFloat(String(t ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
+const naCalkowita = (t, min, max, domyslnie) => { const n = parseInt(t, 10); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : domyslnie; };
+const tekst = t => String(t ?? '').trim();
+
+// ───────── Zdarzenia produktu ─────────
+
+const cofnijWpis = (...z) => ({ n: 'Cofnij', fn: () => { zapisz(...z.map(x => ({ ...S.rek.get(x.id), usun: 1 }))); rysuj(); } });
+
+function kup(p, dane = {}, opoznij) {
+  const z = noweZdarzenie(p.id, 'zakup', dzis(), { ile: 1, sklep: p.sklep || '', ...dane });
+  zapisz(z);
+  const w = prognoza(p);
+  const wynik = w.naZapas ? (w.zapas ? `W zapasie: ${w.zapas}.` : '') : w.koniec ? `Starczy do ${W.data(w.koniec)}.` : '';
+  const dodatkowa = !w.naZapas && w.zapas && !z.stareKoniec ? { n: 'Stare już się skończyło', fn: () => { zapisz({ ...S.rek.get(z.id), stareKoniec: true }); rysuj(); powiedz(`Nowe liczę od ${W.data(z.data)}.`); } }
+    : w.naZapas && !w.otwarteOd ? { n: 'Otwieram od razu', fn: () => { zapisz(noweZdarzenie(p.id, 'otwarte', z.data)); rysuj(); } }
+    : !z.cena ? { n: 'Dodaj cenę', fn: () => poprawWpis(z.id) } : null;
+  if (opoznij) rysujZaChwile(); else rysuj();
+  powiedz(`Kupione: ${p.nazwa}. ${wynik}`, ...[dodatkowa, cofnijWpis(z)].filter(Boolean));
+  navigator.vibrate?.(15);
+  return z;
+}
+
+const zFormularzaZakupu = f => ({
+  ile: naCalkowita(f.ile, 1, 99, 1), cena: naLiczbe(f.cena) && Math.round(naLiczbe(f.cena) * 100) / 100, data: f.data, sklep: tekst(f.sklep), stareKoniec: f.stareKoniec === 'on',
+});
+
+async function kupSzczegolowo(p) {
+  const { wynik, f } = await otworz(W.oknoZakupu(p));
+  if (wynik !== 'tak') return;
+  const z = kup(p, zFormularzaZakupu(f));
+  if (f.otwieram === 'on') { zapisz(noweZdarzenie(p.id, 'otwarte', z.data)); rysuj(); }
+}
+
+function dopisz(p, rodzaj, data, reszta, komunikat) {
+  const z = noweZdarzenie(p.id, rodzaj, data, reszta);
+  zapisz(z); rysuj();
+  powiedz(komunikat, cofnijWpis(z));
+}
+
+async function poprawWpis(id) {
+  const z = S.rek.get(id), p = z && produkt(z.pid);
+  if (!p) return;
+  const { wynik, f } = await otworz(z.rodzaj === 'zakup' ? W.oknoZakupu(p, z) : z.rodzaj === 'stan' ? W.oknoZapasu(p, z.zapas, true)
+    : W.oknoDaty({ otwarte: 'Otwarte', koniec: 'Skończyło się', trwa: 'Jeszcze nie otwarte', cykl: 'Koniec cyklu' }[z.rodzaj], { data: z.data, usun: true, min: z.od }));
+  if (wynik === 'usun') {
+    zapisz({ ...z, usun: 1 }); rysuj();
+    powiedz('Usunięto wpis.', { n: 'Cofnij', fn: () => { zapisz({ ...S.rek.get(id), usun: 0 }); rysuj(); } });
+  } else if (wynik === 'tak') {
+    zapisz({ ...z, ...(z.rodzaj === 'zakup' ? zFormularzaZakupu(f) : z.rodzaj === 'stan' ? { zapas: naCalkowita(f.zapas, 0, 99, z.zapas) } : { data: f.data }) });
+    rysuj();
+  }
+}
+
+async function zapytajODate(p, rodzaj, opcje, komunikat, reszta) {
+  const { wynik, f } = await otworz(W.oknoDaty(opcje.tytul, opcje));
+  if (wynik === 'tak') dopisz(p, rodzaj, f.data, reszta, komunikat(f.data));
+}
+
+// Data przed otwarciem obecnego opakowania cofnęłaby się w poprzedni cykl.
+const odOtwarcia = p => prognoza(p).otwarteOd ?? '';
+
+const akcje = {
+  kupione: (p, b) => { if (b.classList.contains('jest')) return; b.classList.add('jest'); kup(p, {}, true); },
+  'kupione-wiecej': kupSzczegolowo,
+  potwierdz: (p, b) => dopisz(p, 'otwarte', b.dataset.d, { potwierdza: true }, `Zapisane: otwarte ${W.dzienSlownie(b.dataset.d)}.`),
+  'potwierdz-data': p => {
+    const c = prognoza(p).cykle.at(-1);
+    return zapytajODate(p, 'otwarte', { tytul: 'Kiedy otworzyłeś nowe?', data: prognoza(p).prosba.data, min: c ? P.dodaj(c.od, 1) : '' }, d => `Zapisane: otwarte ${W.dzienSlownie(d)}.`, { potwierdza: true });
+  },
+  trwa: p => dopisz(p, 'trwa', dzis(), {}, 'Dobrze, zapytam znowu za 3 dni.'),
+  koniec: p => zapytajODate(p, 'koniec', { tytul: 'Kiedy się skończyło?', min: odOtwarcia(p) }, d => `Zapisane: skończyło się ${W.dzienSlownie(d)}.`),
+  otwarte: p => zapytajODate(p, 'otwarte', { tytul: 'Kiedy otwarte?', opis: prognoza(p).otwarteOd ? 'Poprzednie opakowanie uznam za skończone tego samego dnia.' : '', min: odOtwarcia(p) }, d => `Zapisane: otwarte ${W.dzienSlownie(d)}.`),
+  stan: async p => {
+    const { wynik, f } = await otworz(W.oknoZapasu(p, prognoza(p).zapas));
+    if (wynik === 'tak') { const zapas = naCalkowita(f.zapas, 0, 99, 0); dopisz(p, 'stan', dzis(), { zapas }, `Zapisane: w zapasie ${zapas}.`); }
+  },
+  'usun-produkt': async p => {
+    const { wynik } = await otworz(W.oknoPytania(`Usunąć „${p.nazwa}”?`, 'Produkt zniknie z listy razem z historią. W Arkuszu zostanie z oznaczeniem „usunięte”.', 'Usuń'));
+    if (wynik !== 'tak') return;
+    zapisz({ ...p, usun: 1 });
+    idz('#/');
+    powiedz(`Usunięto: ${p.nazwa}.`, { n: 'Cofnij', fn: () => { zapisz({ ...S.rek.get(p.id), usun: 0 }); rysuj(); } });
+  },
+};
+
+// ───────── Formularz produktu ─────────
+
+const dni = f => { const n = naLiczbe(f.szacunek); return n && n * (f.szacunekJedn === 'tyg' ? 7 : 1); };
+
+function parametryZFormularza(f) {
+  return {
+    tryb: f.tryb, szacunek: dni(f), szacunekIle: naLiczbe(f.szacunek), szacunekJedn: f.szacunekJedn, wielkosc: naLiczbe(f.wielkosc), jednostka: f.jednostka,
+    dawka: naLiczbe(f.dawka), jednostkaDawki: f.jednostkaDawki, naZapas: f.naZapas === 'on', tylkoSzacunek: f.tylkoSzacunek === 'on',
+  };
+}
+
+function dopasujFormularz() {
+  const form = $('#formularz'), f = Object.fromEntries(new FormData(form)), dawka = f.tryb === 'dawka';
+  form.querySelectorAll('.tylko-czas').forEach(e => { e.hidden = dawka; });
+  form.querySelectorAll('.tylko-dawka').forEach(e => { e.hidden = !dawka; });
+  form.querySelectorAll('.tylko-zapas').forEach(e => { e.hidden = f.naZapas !== 'on'; });
+  const a = P.bazowa(naLiczbe(f.wielkosc), f.jednostka), b = P.bazowa(naLiczbe(f.dawka), f.jednostkaDawki), n = a && b && a.typ === b.typ ? Math.max(1, Math.floor(a.ile / b.ile + 1e-6)) : 0;
+  $('#wynik-dawki').textContent = !dawka ? '' : a && b && a.typ !== b.typ ? 'Opakowanie i dawka muszą być w tej samej mierze, np. kg i g.' : n ? `Opakowanie starczy na ${n} ${n === 1 ? 'dzień' : 'dni'}.` : '';
+  const p = produkt(form.dataset.id);
+  if (p) {
+    const s = parametry(p), n2 = parametryZFormularza(f);
+    $('#dawka-od').hidden = !(dawka && s.tryb === 'dawka' && s.dawka && n2.dawka && (n2.dawka !== s.dawka || n2.jednostkaDawki !== s.jednostkaDawki));
+    $('#wielkosc-dotyczy').hidden = !(prognoza(p).otwarteOd && s.wielkosc && n2.wielkosc && (n2.wielkosc !== s.wielkosc || n2.jednostka !== s.jednostka));
+  }
+}
+
+function bladKodu(kod) {
+  if (!kod || poprawnyKod(kod)) return '';
+  return /^(\d{8}|\d{12,13})$/.test(kod) ? 'Ostatnia cyfra się nie zgadza – sprawdź numer.' : 'Kod kreskowy ma 8, 12 albo 13 cyfr.';
+}
+
+function noweParametry(p, nowe, f) {
+  const lista = structuredClone(p.parametry), ost = lista.at(-1);
+  const rozne = () => Object.keys(nowe).some(k => (nowe[k] ?? null) !== (lista.at(-1)[k] ?? null));
+  if (!rozne()) return lista;
+  const otwarteOd = prognoza(p).otwarteOd;
+  if (otwarteOd && ost.wielkosc && !$('#wielkosc-dotyczy').hidden && f.dotyczy === 'obecnego') {
+    const od = lista.filter(x => x.od <= otwarteOd).at(-1) ?? lista[0];
+    lista.slice(lista.indexOf(od)).forEach(x => Object.assign(x, { wielkosc: nowe.wielkosc, jednostka: nowe.jednostka }));
+    if (!rozne()) return lista;
+  }
+  const odDnia = !$('#dawka-od').hidden && f.dawkaOd >= ost.od && f.dawkaOd <= dzis() ? f.dawkaOd : dzis();
+  // Poprawki w dniu dodania produktu to jeszcze wpisywanie, a nie zmiana zużycia.
+  const swiezy = lista.length === 1 && dzis() === p.dodano;
+  if (swiezy || ost.od === odDnia) Object.assign(ost, nowe); else lista.push({ od: odDnia, ...nowe });
+  return lista;
+}
+
+function zapiszFormularz(form) {
+  const f = Object.fromEntries(new FormData(form)), p = produkt(form.dataset.id), nowe = parametryZFormularza(f);
+  const stop = (nazwa, t) => { $('#blad-formularza').textContent = t; form.elements[nazwa].focus(); form.elements[nazwa].scrollIntoView({ block: 'center' }); };
+  if (!tekst(f.nazwa)) return stop('nazwa', 'Wpisz nazwę produktu.');
+  if (nowe.tryb === 'dawka') {
+    const a = P.bazowa(nowe.wielkosc, nowe.jednostka), b = P.bazowa(nowe.dawka, nowe.jednostkaDawki);
+    if (!a) return stop('wielkosc', 'Wpisz wielkość opakowania.');
+    if (!b) return stop('dawka', 'Wpisz dzienne zużycie.');
+    if (a.typ !== b.typ) return stop('jednostkaDawki', 'Opakowanie i dawka muszą być w tej samej mierze, np. kg i g.');
+  }
+  const kod = f.ean.replace(/\D/g, '');
+  if (bladKodu(kod)) return stop('ean', bladKodu(kod));
+  let link = tekst(f.link);
+  if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
+  if (link && !URL.canParse(link)) return stop('link', 'Ten link jest niepoprawny. Skopiuj go z paska adresu w przeglądarce.');
+
+  const wspolne = { nazwa: tekst(f.nazwa), kategoria: f.kategoria, sklep: tekst(f.sklep), link, ean: kod, przypomnij: naCalkowita(f.przypomnij, 0, 365, 7), notatka: tekst(f.notatka) };
+  if (p) {
+    zapisz({ ...p, ...wspolne, parametry: noweParametry(p, nowe, f) });
+    powiedz('Zapisano zmiany.');
+    return wroc(`#/produkt/${p.id}`);
+  }
+  const nowy = { id: noweId(), typ: 'produkt', dodano: dzis(), ...wspolne, parametry: [{ od: '', ...nowe }] };
+  const start = [];
+  if (f.otwarteOd && f.otwarteOd <= dzis()) start.push(noweZdarzenie(nowy.id, 'otwarte', f.otwarteOd));
+  const zapas = nowe.naZapas ? naCalkowita(f.zapas, 0, 99, 0) : 0;
+  if (zapas) start.push({ ...noweZdarzenie(nowy.id, 'stan', dzis(), { zapas }), utw: Date.now() + 1 });
+  zapisz(nowy, ...start);
+  navigator.storage?.persist?.();
+  powiedz(`Dodano: ${nowy.nazwa}.`, { n: 'Dodaj następny', fn: () => idz('#/nowy') });
+  location.replace('#/');
+}
+
+// ───────── Połączenie z Arkuszem ─────────
+
+async function polacz(url, klucz) {
+  if (!Y.poprawnyAdres(url)) throw new Error('Adres powinien zaczynać się od https://script.google.com/macros/s/ i kończyć na /exec.');
+  const arkusz = await Y.sprawdz(url, klucz);
+  // Link mógł przysłać ktoś obcy, dlatego zawsze pytamy, dokąd mają iść dane.
+  const { wynik } = await otworz(W.oknoPytania('Połączyć z tym arkuszem?', `Arkusz „${arkusz.nazwa}”, produktów: ${arkusz.produktow}. Dane z telefonu i z arkusza zostaną połączone. Zgódź się tylko wtedy, gdy to Twój arkusz.`, 'Połącz'));
+  if (wynik !== 'tak') return false;
+  await Y.polacz(url, klucz, arkusz);
+  powiedz('Połączono z Arkuszem.');
+  return true;
+}
+
+async function polaczZLinku(kod) {
+  // Klucz nie może zostać w pasku adresu ani w historii.
+  history.replaceState(null, '', '#/ustawienia');
+  stos[stos.length - 1] = '#/ustawienia';
+  rysuj();
+  try {
+    const d = Y.danePolaczenia(kod);
+    powiedz('Łączę z Arkuszem…');
+    await polacz(d.url, d.klucz);
+  } catch (e) { powiedz(e.message || 'Ten link jest niepełny. Otwórz go jeszcze raz z maila.'); }
+  rysuj();
+}
+
+// ───────── Kategorie ─────────
+
+const zapiszKategorie = lista => zapisz({ ...(S.rek.get('kategorie') ?? { id: 'kategorie', typ: 'ustawienia' }), lista });
+
+// ───────── Obsługa dotyku ─────────
+
+ekran.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]');
+  if (!b) return;
+  const { a, id } = b.dataset;
+  if (akcje[a]) { const p = produkt(id); if (p) akcje[a](p, b); return; }
+  if (a === 'wstecz' && stos.length > 1) { e.preventDefault(); history.back(); }
+  if (a === 'wpis') poprawWpis(id);
+  if (a === 'wyslij') { await Y.odRazu(); powiedz(Y.stan.blad ?? 'Wszystko zapisane w Arkuszu.'); }
+  if (a === 'rozlacz') {
+    const { wynik } = await otworz(W.oknoPytania('Odłączyć telefon?', S.kolejka.size ? `Uwaga: ${S.kolejka.size} zmian nie dotarło jeszcze do Arkusza. Zostaną w telefonie.` : 'Dane zostaną i w telefonie, i w Arkuszu, ale przestaną się synchronizować.', 'Odłącz'));
+    if (wynik === 'tak') { await Y.rozlacz(); rysuj(); }
+  }
+  if (a === 'usun-kategorie') {
+    const k = kategorie().find(x => x.id === id), n = produkty().filter(p => p.kategoria === id).length, przed = kategorie();
+    zapiszKategorie(przed.filter(x => x.id !== id)); rysuj();
+    powiedz(`Usunięto kategorię „${k.nazwa}”.${n ? ` Jej produkty są teraz w „Inne” (${n}).` : ''}`, { n: 'Cofnij', fn: () => { zapiszKategorie(przed); rysuj(); } });
+  }
+});
+
+ekran.addEventListener('input', e => {
+  if (!e.target.closest('#formularz')) return;
+  $('#blad-formularza').textContent = '';
+  if (e.target.name === 'ean') {
+    const kod = e.target.value.replace(/\D/g, '');
+    if (kod !== e.target.value) e.target.value = kod;
+    $('#blad-ean').textContent = kod.length === 13 ? bladKodu(kod) : '';
+    if (kod.length === 13 && bladKodu(kod)) { e.target.classList.remove('trzesie'); void e.target.offsetWidth; e.target.classList.add('trzesie'); }
+  }
+  dopasujFormularz();
+});
+
+ekran.addEventListener('change', e => {
+  const id = e.target.dataset.kat;
+  if (!id) return;
+  const nazwa = tekst(e.target.value);
+  if (!nazwa) { e.target.value = kategorie().find(k => k.id === id).nazwa; return; }
+  zapiszKategorie(kategorie().map(k => (k.id === id ? { ...k, nazwa } : k)));
+  powiedz('Zapisano nazwę kategorii.');
+});
+
+ekran.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (e.target.id === 'formularz') zapiszFormularz(e.target);
+  if (e.target.id === 'nowa-kategoria') {
+    const nazwa = tekst(new FormData(e.target).get('nazwa'));
+    if (nazwa) { zapiszKategorie([...kategorie(), { id: noweId(), nazwa }]); document.activeElement.blur(); rysuj(); }
+  }
+  if (e.target.id === 'polaczenie') {
+    const f = Object.fromEntries(new FormData(e.target)), b = $('#blad-polaczenia');
+    b.textContent = 'Łączę…';
+    try { if (await polacz(tekst(f.url), tekst(f.klucz))) { document.activeElement.blur(); rysuj(); } else b.textContent = ''; } catch (x) { b.textContent = x.message; }
+  }
+});
+
+// ───────── Start i praca w tle ─────────
+
+addEventListener('hashchange', przejscie);
+addEventListener('zmiana-danych', () => { Y.synchronizujZaChwile(); });
+addEventListener('dane-z-arkusza', odswiez);
+addEventListener('stan-synchronizacji', () => {
+  const a = $('#wysylka'), b = $('#polaczono');
+  if (a) wstaw(a, W.stanWysylki());
+  if (b && !b.contains(document.activeElement)) wstaw(b, W.stanPolaczenia());
+});
+addEventListener('online', () => Y.odRazu());
+
+let dzienEkranu = dzis();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') { if (S.kolejka.size) Y.synchronizuj(); return; }
+  // Mogła zacząć się nowa doba albo druga karta zapisała coś nowego.
+  await wczytaj();
+  if (dzienEkranu !== dzis() || !wpisuje()) { dzienEkranu = dzis(); odswiez(); }
+  Y.odRazu();
+});
+
+try {
+  await wczytaj();
+  przejscie();
+  Y.odRazu();
+} catch (e) {
+  ekran.textContent = `Nie mogę otworzyć pamięci telefonu (${e?.message ?? e}). Sprawdź, czy to nie karta incognito.`;
+}
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  await navigator.serviceWorker.register('sw.js');
+  (await navigator.serviceWorker.ready).active?.postMessage('sprawdz');
+}

@@ -1,0 +1,329 @@
+/**
+ * Logika prognozy: kiedy co się skończy i kiedy przypomnieć o zakupie.
+ *
+ * Zwykły skrypt (nie moduł), bo ten sam plik ma działać i w aplikacji, i w skrypcie Google,
+ * który wysyła maila. Dzięki temu ekran i mail zawsze pokazują to samo.
+ *
+ * Nic tu nie jest zapisywane. Stan produktu powstaje za każdym razem od nowa,
+ * przez odtworzenie jego zdarzeń po kolei. Dlatego poprawka starej daty przelicza wszystko sama.
+ *
+ * Zdarzenia: { rodzaj, data, utw, ... }
+ *   zakup   { ile, stareKoniec, hist }  stareKoniec – „stare już się skończyło”; hist – sama data z historii
+ *   otwarte { potwierdza }              potwierdza – odpowiedź na pytanie „Otworzyłeś nowe opakowanie?”
+ *   koniec  {}                          „Skończyło się”
+ *   trwa    {}                          „Jeszcze nie” – stare opakowanie nadal starcza
+ *   stan    { zapas }                   ręczna poprawka liczby opakowań w zapasie
+ *   cykl    { od }                      zakończony cykl z historii (data = koniec)
+ *
+ * Parametry produktu mają daty, od których obowiązują: parametry: [{ od, tryb, ... }]
+ *   tryb 'czas' | 'dawka', szacunek (dni), wielkosc, jednostka, dawka, jednostkaDawki, naZapas, tylkoSzacunek
+ */
+var Prognoza = (function () {
+  'use strict';
+
+  var DZIEN = 864e5;
+  var WKROTCE = 14;       // żółty status: tyle dni lub mniej
+  var ILE_CYKLI = 5;      // z tylu ostatnich cykli liczymy średnią
+  var DOPYTAJ_ZA = 3;     // po „Jeszcze nie” pytamy znowu za tyle dni
+  var MIARY = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000], 'szt.': ['szt.', 1], tabletki: ['tabletki', 1], porcje: ['porcje', 1] };
+
+  // ───────── Daty jako tekst RRRR-MM-DD, liczone w UTC, więc zmiana czasu niczego nie przesuwa ─────────
+
+  function numer(d) { var c = d.split('-'); return Math.round(Date.UTC(+c[0], c[1] - 1, +c[2]) / DZIEN); }
+  function dodaj(d, n) { return new Date((numer(d) + n) * DZIEN).toISOString().slice(0, 10); }
+  function roznica(od, doDnia) { return numer(doDnia) - numer(od); }
+  function pozniejsza(a, b) { return a > b ? a : b; }
+  // Niepełny ostatni dzień się nie liczy: zapas na 43,3 dnia kończy się w ciągu 44. dnia.
+  function pelneDni(x) { return Math.max(1, Math.floor(x + 1e-6)); }
+
+  function bazowa(ile, jednostka) {
+    var m = MIARY[jednostka];
+    return ile > 0 && m ? { typ: m[0], ile: ile * m[1] } : null;
+  }
+
+  // ───────── Parametry obowiązujące w danym dniu ─────────
+
+  function znaneDo(lista, d) {
+    var l = lista.filter(function (x) { return x.od <= d; });
+    return l.length ? l : [lista[0]];
+  }
+
+  // Gdy pole uzupełniono później, bierzemy pierwszą późniejszą wartość.
+  function wartosc(lista, d, wez) {
+    var w = wez(znaneDo(lista, d).slice(-1)[0]);
+    if (w) return w;
+    for (var i = 0; i < lista.length; i++) if (lista[i].od > d && (w = wez(lista[i]))) return w;
+    return null;
+  }
+  function opakowanie(lista, d) { return wartosc(lista, d, function (x) { return bazowa(x.wielkosc, x.jednostka); }); }
+  function dawka(lista, d) { return wartosc(lista, d, function (x) { return bazowa(x.dawka, x.jednostkaDawki); }); }
+
+  // Odcinki czasu o stałej dawce: [[od, dni | null, dawka], ...]
+  function odcinki(lista, od, doDnia) {
+    var ciecia = [od], wynik = [];
+    lista.forEach(function (x) { if (x.od > od && (!doDnia || x.od < doDnia)) ciecia.push(x.od); });
+    ciecia.forEach(function (c, i) {
+      var kon = ciecia[i + 1] || doDnia;
+      wynik.push([c, kon ? roznica(c, kon) : null, dawka(lista, c)]);
+    });
+    return wynik;
+  }
+
+  // Ile ubyłoby według wpisanej dawki.
+  function zuzycie(lista, od, doDnia, typ) {
+    var suma = 0, o = odcinki(lista, od, doDnia);
+    for (var i = 0; i < o.length; i++) {
+      if (!o[i][2] || o[i][2].typ !== typ) return null;
+      suma += o[i][1] * o[i][2].ile;
+    }
+    return suma;
+  }
+
+  // ───────── Średnia z historii ─────────
+
+  function wazona(w) {
+    var s = 0, wagi = 0;
+    w.forEach(function (x, i) { s += x * (i + 1); wagi += i + 1; });
+    return s / wagi;
+  }
+
+  /**
+   * Na ile starcza jedno opakowanie.
+   *  tryb czasu: { dni }  tryb dawki: { mnoznik } – ile razy dłużej niż wynika z samej dawki
+   */
+  function norma(lista, d, nauka) {
+    var p = znaneDo(lista, d).slice(-1)[0], op = opakowanie(lista, d), da = dawka(lista, d);
+    var zDawki = p.tryb === 'dawka' && op && da && op.typ === da.typ;
+    var wartosci = [];
+    if (!p.tylkoSzacunek) {
+      nauka.forEach(function (c) {
+        if (zDawki) {
+          if (!c.ilosc || c.ilosc.typ !== op.typ) return;
+          wartosci.push((c.zuzycie || da.ile * c.dni) / c.ilosc.ile);
+        } else if (c.ilosc && op && c.ilosc.typ === op.typ) wartosci.push(c.dni / c.ilosc.ile * op.ile);
+        else wartosci.push(c.dni / c.sztuk);
+      });
+      wartosci = wartosci.slice(-ILE_CYKLI);
+    }
+    var maSzacunek = zDawki || p.szacunek > 0;
+    if (wartosci.length >= (maSzacunek ? 2 : 1)) {
+      var s = wazona(wartosci);
+      return zDawki ? { mnoznik: s, zrodlo: 'historia', cykli: wartosci.length } : { dni: s, zrodlo: 'historia', cykli: wartosci.length };
+    }
+    if (zDawki) return { mnoznik: 1, zrodlo: 'dawka' };
+    return { dni: p.szacunek > 0 ? p.szacunek : null, zrodlo: p.szacunek > 0 ? 'szacunek' : null };
+  }
+
+  /** Na ile dni starczy opakowanie otwarte w dniu od, według tego, co było wiadomo w dniu d. */
+  function naIle(lista, d, od, sztuk, nauka) {
+    var n = norma(lista, d, nauka);
+    if (n.mnoznik === undefined) return n.dni === null ? null : pelneDni(n.dni * sztuk);
+    var zostalo = opakowanie(lista, od).ile * sztuk, dni = 0, o = odcinki(znaneDo(lista, d), od, null);
+    for (var i = 0; i < o.length; i++) {
+      var dziennie = o[i][2].ile / n.mnoznik;
+      if (o[i][1] === null || dziennie * o[i][1] >= zostalo) return pelneDni(dni + zostalo / dziennie);
+      zostalo -= dziennie * o[i][1];
+      dni += o[i][1];
+    }
+    return null;
+  }
+
+  // ───────── Odtworzenie zdarzeń ─────────
+
+  function policz(produkt, zdarzenia, dzis) {
+    var lista = znaneDo(produkt.parametry.slice().sort(function (a, b) { return a.od < b.od ? -1 : a.od > b.od ? 1 : 0; }), dzis);
+    var otw = null;        // otwarte opakowanie: { od, sztuk, auto, trwaDo, przed }
+    var lancuch = null;    // opakowania od ostatniej pewnej daty: { od, sztuk, ilosc }
+    var kolejka = [];      // nieotwarte: zapas albo zakup zrobiony przed końcem starego
+    var kolejkaOd = '';
+    var nauka = [], cykle = [], ostatniKoniec = null;
+
+    function jestNaZapas(d) { return Boolean(znaneDo(lista, d).slice(-1)[0].naZapas); }
+
+    function ilosc(od, sztuk) { var o = opakowanie(lista, od); return o ? { typ: o.typ, ile: o.ile * sztuk } : null; }
+    function razem(a, b) { return a && b && a.typ === b.typ ? { typ: a.typ, ile: a.ile + b.ile } : null; }
+
+    function otworz(d, sztuk, auto) {
+      otw = { od: d, sztuk: sztuk, auto: Boolean(auto), trwaDo: null, przed: null };
+      lancuch = { od: d, sztuk: sztuk, ilosc: ilosc(d, sztuk) };
+    }
+
+    function naucz(od, doDnia, sztuk, il) {
+      if (doDnia <= od) return;
+      nauka.push({ od: od, do: doDnia, dni: roznica(od, doDnia), sztuk: sztuk, ilosc: il, zuzycie: il ? zuzycie(lista, od, doDnia, il.typ) : null });
+    }
+
+    // Przewidywany koniec otwartego opakowania według wiedzy z dnia d.
+    function koniecOtwartego(d) {
+      var n = naIle(lista, pozniejsza(d, otw.od), otw.od, otw.sztuk, nauka);
+      if (n === null) return otw.trwaDo;
+      var k = dodaj(otw.od, n);
+      return otw.trwaDo ? pozniejsza(k, otw.trwaDo) : k;
+    }
+
+    // Kiedy ruszyło następne z kolejki. Zmiany parametrów po tym dniu już na to nie wpływają.
+    function dzienNastepnego() {
+      var k = koniecOtwartego(otw.od);
+      for (var i = 0; i < lista.length; i++) {
+        if (lista[i].od <= otw.od) continue;
+        if (k !== null && lista[i].od >= pozniejsza(k, kolejkaOd)) break;
+        k = koniecOtwartego(lista[i].od);
+      }
+      return k;
+    }
+
+    function przewin(doDnia) {
+      while (otw && kolejka.length) {
+        var k = dzienNastepnego();
+        if (k === null) return;
+        var start = pozniejsza(k, kolejkaOd);
+        if (start > doDnia) return;
+        var stare = otw, stary = lancuch, sztuk = kolejka.shift();
+        cykle.push({ od: stare.od, do: k, sztuk: stare.sztuk, pewny: false });
+        otworz(start, sztuk, true);
+        otw.przed = { otw: stare, lancuch: stary };
+        // Dni między pewnymi datami dzielimy później przez wszystkie zużyte opakowania.
+        if (start === k) lancuch = { od: stary.od, sztuk: stary.sztuk + sztuk, ilosc: razem(stary.ilosc, ilosc(start, sztuk)) };
+      }
+    }
+
+    function zamknij(d) {
+      naucz(lancuch.od, d, lancuch.sztuk, lancuch.ilosc);
+      cykle.push({ od: otw.od, do: d, sztuk: otw.sztuk, pewny: true });
+      ostatniKoniec = d;
+      otw = lancuch = null;
+    }
+
+    // Prawdziwa data otwarcia zamiast przyjętej automatycznie.
+    function potwierdz(d) {
+      var sztuk = otw.sztuk, wczesniej = otw.przed && lancuch.sztuk > sztuk ? otw.przed.lancuch : null;
+      if (wczesniej) {
+        naucz(wczesniej.od, d, wczesniej.sztuk, wczesniej.ilosc);
+        var c = cykle[cykle.length - 1];
+        c.do = d; c.pewny = true;
+      }
+      otworz(d, sztuk, false);
+    }
+
+    function doKolejki(d, paczki) {
+      if (!kolejka.length) kolejkaOd = d;
+      kolejka = kolejka.concat(paczki);
+    }
+
+    function pojedynczo(n) { var w = []; for (var i = 0; i < n; i++) w.push(1); return w; }
+
+    var obsluga = {
+      cykl: function (z) { naucz(z.od, z.data, z.sztuk || 1, ilosc(z.od, z.sztuk || 1)); },
+
+      zakup: function (z) {
+        var d = z.data, ile = z.ile || 1;
+        przewin(d);
+        if (jestNaZapas(d) && !z.hist) {
+          doKolejki(d, pojedynczo(ile));
+          przewin(d);
+          return;
+        }
+        if (!otw) { otworz(d, ile); return; }
+        var k = koniecOtwartego(d), tegoSamegoDnia = d === otw.od && !z.stareKoniec;
+        if (tegoSamegoDnia && k === null) {
+          otw.sztuk += ile;
+          lancuch = { od: lancuch.od, sztuk: lancuch.sztuk + ile, ilosc: razem(lancuch.ilosc, ilosc(d, ile)) };
+        } else if (!tegoSamegoDnia && (z.hist || z.stareKoniec || k === null || d >= k)) {
+          zamknij(d);
+          doKolejki(d, [ile]);
+          otworz(d, kolejka.shift());
+        } else doKolejki(d, [ile]);   // kupione wcześniej: ruszy, gdy skończy się stare
+      },
+
+      otwarte: function (z) {
+        var d = z.data;
+        przewin(dodaj(d, -1));
+        if (otw && otw.auto && (z.potwierdza || otw.od === d)) { potwierdz(d); return; }
+        if (otw && otw.od === d) return;
+        if (otw) zamknij(d);
+        otworz(d, kolejka.length ? kolejka.shift() : 1);
+      },
+
+      koniec: function (z) {
+        var d = z.data;
+        przewin(dodaj(d, -1));
+        if (!otw) { ostatniKoniec = d; return; }
+        if (otw.auto && otw.od === d) { potwierdz(d); return; }
+        zamknij(d);
+        if (kolejka.length) otworz(d, kolejka.shift(), jestNaZapas(d));
+      },
+
+      trwa: function (z) {
+        var d = z.data;
+        przewin(d);
+        if (!otw) return;
+        if (otw.auto) {
+          if (!kolejka.length) kolejkaOd = '';
+          kolejka.unshift(otw.sztuk);
+          // Stare już się skończyło, a nowe jeszcze zamknięte: czekamy na „Otwarte”.
+          if (!otw.przed) { otw = lancuch = null; return; }
+          lancuch = otw.przed.lancuch;
+          otw = otw.przed.otw;
+          cykle.pop();
+        }
+        otw.trwaDo = dodaj(d, DOPYTAJ_ZA);
+      },
+
+      stan: function (z) {
+        przewin(z.data);
+        kolejka = [];
+        if (z.zapas > 0) doKolejki(z.data, pojedynczo(z.zapas));
+        przewin(z.data);
+      },
+    };
+
+    zdarzenia
+      .filter(function (z) { return !z.usun && z.data <= dzis && obsluga[z.rodzaj]; })
+      .sort(function (a, b) { return a.data < b.data ? -1 : a.data > b.data ? 1 : (a.utw || 0) - (b.utw || 0); })
+      .forEach(function (z) { obsluga[z.rodzaj](z); });
+    przewin(dzis);
+
+    // ───────── Podsumowanie na dziś ─────────
+
+    var naZapas = jestNaZapas(dzis);
+    var zapas = kolejka.reduce(function (s, n) { return s + n; }, 0);
+    var koniecTego = otw ? koniecOtwartego(dzis) : null;
+    var start = otw ? otw.od : null, koniec = otw ? koniecTego : null;
+    kolejka.forEach(function (sztuk, i) {
+      if (koniec === null && (otw || i)) return;
+      start = koniec === null ? dzis : pozniejsza(koniec, dzis);
+      var n = naIle(lista, dzis, start, sztuk, nauka);
+      koniec = n === null ? null : dodaj(start, n);
+    });
+    if (!otw && !kolejka.length && ostatniKoniec) koniec = ostatniKoniec;
+
+    var przypomnijOd = null;
+    if (koniec !== null) {
+      przypomnijOd = dodaj(koniec, -(produkt.przypomnij === undefined || produkt.przypomnij === null ? 7 : produkt.przypomnij));
+      // Dopóki coś leży w zapasie, nie przypominamy.
+      if (naZapas && zapas && start > przypomnijOd) przypomnijOd = start;
+      if (!otw && kolejka.length) przypomnijOd = pozniejsza(przypomnijOd, dodaj(dzis, 1));
+    }
+    var dni = koniec === null ? null : roznica(dzis, koniec);
+    var status = koniec === null ? 'nieznany' : dzis >= przypomnijOd ? 'kup' : dni <= WKROTCE ? 'wkrotce' : 'ok';
+
+    var n = norma(lista, dzis, nauka);
+    return {
+      status: status, dni: dni, koniec: koniec, przypomnijOd: przypomnijOd,
+      naZapas: naZapas, zapas: zapas,
+      otwarteOd: otw ? otw.od : null, koniecOtwartego: koniecTego, przyjete: Boolean(otw && otw.auto),
+      zostalo: otw && koniecTego ? Math.min(1, Math.max(0, roznica(dzis, koniecTego) / roznica(otw.od, koniecTego))) : null,
+      skonczone: !otw && !kolejka.length && Boolean(ostatniKoniec),
+      prosba: naZapas && otw && otw.auto ? { data: otw.od } : null,
+      naIle: naIle(lista, dzis, dzis, 1, nauka), zrodlo: n.zrodlo, cykli: n.cykli || 0,
+      cykle: cykle, nauka: nauka,
+    };
+  }
+
+  function opisZrodla(w) {
+    if (w.zrodlo === 'historia') return w.cykli === 1 ? 'na podstawie 1 cyklu' : 'na podstawie ' + w.cykli + ' ostatnich cykli';
+    return w.zrodlo === 'dawka' ? 'z dawki' : w.zrodlo === 'szacunek' ? 'z Twojego szacunku' : '';
+  }
+
+  return { policz: policz, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, MIARY: MIARY, WKROTCE: WKROTCE };
+})();

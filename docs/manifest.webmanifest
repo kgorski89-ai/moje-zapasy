@@ -1,0 +1,18 @@
+{
+  "name": "Zakupy cykliczne",
+  "short_name": "Zakupy",
+  "description": "Co się kończy i kiedy kupić.",
+  "lang": "pl",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eceef1",
+  "theme_color": "#eceef1",
+  "icons": [
+    { "src": "icons/ikona-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/ikona-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/ikona-maska-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

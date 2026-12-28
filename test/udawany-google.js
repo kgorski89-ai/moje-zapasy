@@ -1,0 +1,57 @@
+// Udawany Google: prawdziwy plik google/Kod.gs działa w przeglądarce na arkuszu trzymanym w pamięci.
+export async function udawanyGoogle() {
+  const { default: uruchom } = await import('/test/kod-gs.js');
+  const wl = new Map(), karty = new Map(), maile = [], g = { siec: true, opoznienie: 0, zapytan: 0 };
+  let nr = 0, blokada = false;
+
+  class Zakres {
+    constructor(a, w, k, ile, szer) { Object.assign(this, { a, w, k, ile, szer }); if (w + ile - 1 > a.maks) throw new Error('Zakres poza arkuszem'); if (ile < 1 || szer < 1) throw new Error('Pusty zakres'); }
+    setValues(d) {
+      if (d.length !== this.ile || d.some(x => x.length !== this.szer)) throw new Error(`Zły rozmiar danych ${d.length}x${d[0]?.length}, zakres ${this.ile}x${this.szer}`);
+      d.forEach((x, i) => x.forEach((v, j) => {
+        if (typeof v === 'string' && v.length > 50000) throw new Error('Komórka ma ponad 50000 znaków');
+        const f = this.a.format[this.k + j] ?? '';
+        const s = typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v;
+        (this.a.dane[this.w + i] ??= [])[this.k + j] = f === '@' && s !== '' ? String(s) : s;
+      }));
+      return this;
+    }
+    getValues() { return Array.from({ length: this.ile }, (_, i) => Array.from({ length: this.szer }, (_, j) => this.a.dane[this.w + i]?.[this.k + j] ?? '')); }
+    setNumberFormat(f) { for (let j = 0; j < this.szer; j++) this.a.format[this.k + j] = f; return this; }
+    setFontWeight() { return this; }
+  }
+  class Karta {
+    constructor(nazwa) { Object.assign(this, { nazwa, dane: [], format: [], maks: 5 }); }
+    getRange(w, k, ile = 1, szer = 1) { return new Zakres(this, w, k, ile, szer); }
+    getLastRow() { let n = 0; this.dane.forEach((x, i) => { if (x.some(v => v !== '' && v !== undefined)) n = i; }); return n; }
+    getMaxRows() { return this.maks; }
+    insertRowsAfter(_, ile) { this.maks += ile; }
+    setFrozenRows() {} hideColumns() {}
+    protect() { const p = { setDescription: () => p, setWarningOnly: () => p }; return p; }
+  }
+  const skoroszyt = { getId: () => 'A1', getName: () => 'Zakupy cykliczne', getUrl: () => 'https://docs.google.com/spreadsheets/d/A1', getSheetByName: n => karty.get(n) ?? null, insertSheet: n => { const k = new Karta(n); karty.set(n, k); return k; } };
+  const ui = { alert: () => 'YES', ButtonSet: { OK: 1, YES_NO: 2 }, Button: { YES: 'YES' } };
+  const uslugi = {
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => wl.get(k) ?? null, setProperty: (k, v) => wl.set(k, String(v)), setProperties: o => Object.entries(o).forEach(([k, v]) => wl.set(k, String(v))) }) },
+    SpreadsheetApp: { getUi: () => ui, getActiveSpreadsheet: () => skoroszyt, openById: () => skoroszyt, flush() {} },
+    LockService: { getScriptLock: () => ({ waitLock() { if (blokada) throw new Error('Blokada'); blokada = true; }, releaseLock() { blokada = false; } }) },
+    Utilities: { getUuid: () => `uuid-${++nr}`, formatDate: d => d.toISOString(), base64EncodeWebSafe: t => btoa(t).replace(/\+/g, '-').replace(/\//g, '_') },
+    MailApp: { sendEmail: m => maile.push(m) }, Session: { getEffectiveUser: () => ({ getEmail: () => 'ja@example.com' }) },
+    ScriptApp: { getService: () => ({ getUrl: () => `${location.origin}/exec` }) },
+    HtmlService: { createHtmlOutput: t => t }, ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: { JSON: 'json' } },
+  };
+  const f = uruchom(uslugi);
+
+  // Zapytania aplikacji do /exec trafiają do skryptu, reszta idzie normalnie.
+  const prawdziwy = globalThis.__prawdziwyFetch ??= fetch.bind(globalThis);
+  globalThis.fetch = async (u, o) => {
+    if (!String(u).endsWith('/exec')) return prawdziwy(u, o);
+    g.zapytan++;
+    if (g.opoznienie) await new Promise(r => setTimeout(r, g.opoznienie));
+    if (!g.siec) throw new TypeError('Failed to fetch');
+    const odp = f.doPost({ postData: { contents: o.body } });
+    if (g.zgubOdpowiedz) { g.zgubOdpowiedz = false; throw new TypeError('Failed to fetch'); }
+    return new Response(odp, { status: 200 });
+  };
+  return Object.assign(g, f, { karty, maile, wl, wiersze: n => karty.get(n).dane.filter((x, i) => i > 1).map(x => x.slice(1)) });
+}

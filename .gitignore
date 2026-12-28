@@ -1,0 +1,7 @@
+# Prywatne dane nigdy nie trafiają do publicznego repozytorium
+*.xlsx
+*.csv
+*.zip
+/*.json
+.claude/
+__pycache__/
