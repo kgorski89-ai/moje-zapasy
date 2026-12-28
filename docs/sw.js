@@ -1,9 +1,10 @@
 // Pozwala otworzyć aplikację bez internetu. Najpierw sieć, potem kopia, więc nowa wersja pojawia się sama.
 // Pod tym samym adresem działają też inne aplikacje. Dlatego ruszamy tylko własne pamięci („zakupy-…”),
 // a gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
-const PAMIEC = 'zakupy-0.1';
+// Zapasowego czytnika kodów (js/zxing, 1 MB) nie ma na liście: zapamięta się przy pierwszym użyciu.
+const PAMIEC = 'zakupy-0.2';
 const PLIKI = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
-  ...['prognoza', 'app', 'widoki', 'html', 'dane', 'synchronizacja', 'config'].map(n => `js/${n}.js`)];
+  ...['prognoza', 'app', 'widoki', 'html', 'dane', 'synchronizacja', 'config', 'skaner', 'bazy', 'zdjecia'].map(n => `js/${n}.js`)];
 
 self.addEventListener('install', e => e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(

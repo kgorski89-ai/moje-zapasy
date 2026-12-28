@@ -14,6 +14,9 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 8. **Automatyczne otwarcie bez potwierdzenia** nie jest samo w sobie danymi do nauki prognozy.
 9. **Godzina maila:** wyzwalacz Apps Script ma dokładność ±15 minut, więc okno to 16:00–16:30.
 10. **Klucze i hasła:** we właściwościach skryptu Google (odpowiednik zmiennych środowiskowych) i w pamięci telefonu, nigdy w repozytorium.
+11. **Ceneo:** wyszukiwanie po samym kodzie EAN nie działa po stronie Ceneo (sprawdzone 28.12.2026: 12 kodów popularnych produktów, zawsze „Brak wyników”). Przycisk „Porównaj ceny” szuka więc po nazwie produktu. Nadal mają go tylko produkty z kodem.
+12. **Zdjęcia** są zmniejszane do ok. 30 KB i trafiają do Arkusza jako tekst w jednej komórce, bez osobnego miejsca na pliki.
+13. **Testy skanera** działają bez Node.js: w przeglądarce, na udawanym aparacie. Prawdziwy aparat testuję sam na telefonie.
 
 ### Etapy
 

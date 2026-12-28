@@ -2,7 +2,7 @@
 // do Arkusza jedną paczką. Ponowne wysłanie tej samej zmiany nic nie psuje, bo skrypt poznaje ją po id i czasie.
 import { S, przyjmij, wyslane, zapiszUstawienia, wyslijWszystkoOdNowa } from './dane.js';
 
-const PACZKA = 150;
+const PACZKA = 150, ZDJEC_W_PACZCE = 10;
 export const stan = { trwa: false, blad: null, klucz: false };
 const oglos = () => dispatchEvent(new Event('stan-synchronizacji'));
 
@@ -18,21 +18,27 @@ async function wyslij(akcja, dane, { url, klucz }) {
     r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: tresc, keepalive: tresc.length < 20000, signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error();
   } catch { throw Object.assign(new Error(navigator.onLine ? 'Arkusz nie odpowiada.' : 'Brak internetu.'), { siec: true }); }
-  try { r = await r.json(); } catch { throw new Error('Skrypt zwrócił nieoczekiwaną odpowiedź. Sprawdź, czy wdrożenie ma dostęp „Wszyscy”.'); }
+  try { r = await r.json(); } catch { throw new Error('Skrypt zwrócił nieoczekiwaną odpowiedź. Sprawdź, czy wdrożenie ma dostęp „Każdy”.'); }
   if (!r.ok) throw Object.assign(new Error(r.blad ?? 'Skrypt zgłosił błąd.'), { kod: r.kod });
   return r;
 }
 
+// Skrypt przyjmuje zdjęcia od wersji 0.2. Starszy by je pominął, więc do czasu jego wymiany czekają w kolejce.
+const umieZdjecia = () => { const [a, b] = String(S.set.skrypt ?? '0.0').split('.').map(Number); return a > 0 || b >= 2; };
+const zdjecie = id => S.rek.get(id)?.typ === 'zdjecie';
+export const doWyslania = () => [...S.kolejka].filter(id => S.rek.has(id) && (!zdjecie(id) || umieZdjecia()));
+export const wstrzymaneZdjecia = () => (S.set.skrypt && !umieZdjecia() ? [...S.kolejka].filter(zdjecie).length : 0);
+
 export const sprawdz = (url, klucz) => wyslij('stan', {}, { url, klucz });
 
 export async function polacz(url, klucz, arkusz) {
-  await zapiszUstawienia({ url, klucz, rewizja: 0, arkusz: arkusz.nazwa, arkuszUrl: arkusz.url });
+  await zapiszUstawienia({ url, klucz, rewizja: 0, arkusz: arkusz.nazwa, arkuszUrl: arkusz.url, skrypt: arkusz.wersja });
   await wyslijWszystkoOdNowa(); // to, co Arkusz już ma, skrypt pominie
   Object.assign(stan, { blad: null, klucz: false });
   return synchronizuj();
 }
 
-export const rozlacz = () => zapiszUstawienia({ url: null, klucz: null, rewizja: 0, arkusz: null, arkuszUrl: null, kiedy: null });
+export const rozlacz = () => zapiszUstawienia({ url: null, klucz: null, rewizja: 0, arkusz: null, arkuszUrl: null, kiedy: null, skrypt: null });
 
 let zegar, prob = 0, jeszczeRaz = false;
 
@@ -51,16 +57,18 @@ export async function synchronizuj() {
     let paczka;
     do {
       jeszczeRaz = false;
-      // Produkty przed zdarzeniami, żeby Arkusz znał już ich nazwy.
-      paczka = [...S.kolejka].map(id => S.rek.get(id)).filter(Boolean)
-        .sort((a, b) => (a.typ === 'zdarzenie') - (b.typ === 'zdarzenie')).slice(0, PACZKA).map(r => ({ ...r }));
+      // Produkty przed zdarzeniami, żeby Arkusz znał już ich nazwy. Zdjęcia są duże, więc idą na końcu i po kilka.
+      const kolej = r => ({ zdarzenie: 1, zdjecie: 2 })[r.typ] ?? 0;
+      let zdjec = 0;
+      paczka = doWyslania().map(id => S.rek.get(id)).sort((a, b) => kolej(a) - kolej(b))
+        .filter(r => r.typ !== 'zdjecie' || zdjec++ < ZDJEC_W_PACZCE).slice(0, PACZKA).map(r => ({ ...r }));
       const r = await wyslij('synchronizuj', { od: S.set.rewizja ?? 0, rekordy: paczka }, S.set);
       if (S.set.url !== polaczenie) return;
       await wyslane(paczka);
       const zmiana = await przyjmij(r.rekordy);
-      await zapiszUstawienia({ rewizja: r.rewizja, kiedy: Date.now() });
+      await zapiszUstawienia({ rewizja: r.rewizja, kiedy: Date.now(), skrypt: r.wersja });
       if (zmiana) dispatchEvent(new Event('dane-z-arkusza'));
-    } while ((S.kolejka.size && paczka.length) || jeszczeRaz);
+    } while (doWyslania().length || jeszczeRaz);
     prob = 0; stan.blad = null;
   } catch (e) {
     stan.blad = e.message;

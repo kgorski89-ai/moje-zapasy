@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://world.openfoodfacts.org https://world.openpetfoodfacts.org https://world.openbeautyfacts.org https://world.openproductsfacts.org; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <title>Zakupy cykliczne</title>
   <meta name="description" content="Prywatna aplikacja: co się kończy i kiedy kupić.">
   <meta name="robots" content="noindex">
@@ -23,6 +23,7 @@
   </nav>
   <div id="dymek" role="status" aria-live="polite"></div>
   <dialog id="okno"></dialog>
+  <dialog id="skaner" aria-label="Skaner kodów kreskowych"></dialog>
   <noscript>Ta aplikacja wymaga włączonego JavaScriptu.</noscript>
   <script src="js/prognoza.js"></script>
   <script type="module" src="js/app.js"></script>

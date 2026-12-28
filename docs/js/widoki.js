@@ -1,8 +1,10 @@
 // Wygląd ekranów. Nic tu nie zmienia danych.
 import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena } from './dane.js';
-import { stan as sync } from './synchronizacja.js';
+import { stan as sync, doWyslania, wstrzymaneZdjecia } from './synchronizacja.js';
 import { html, ik } from './html.js';
-import { CENEO, JEDNOSTKI, WERSJA } from './config.js';
+import { adresCeneo, JEDNOSTKI, WERSJA } from './config.js';
+import { adresZdjecia } from './zdjecia.js';
+import { ustawienia as skaner } from './skaner.js';
 
 const P = globalThis.Prognoza;
 
@@ -52,14 +54,16 @@ export function linki(p) {
   if (!link && !p.ean && !c) return '';
   return html`
     ${link && html`<a class="pigulka" href="${link}" target="_blank" rel="noopener noreferrer">${ik('koszyk')}Zamów</a>`}
-    ${p.ean && html`<a class="pigulka" href="${CENEO + p.ean}" target="_blank" rel="noopener noreferrer">${ik('metka')}Porównaj ceny</a>`}
+    ${p.ean && html`<a class="pigulka" href="${adresCeneo(p.nazwa)}" target="_blank" rel="noopener noreferrer">${ik('metka')}Porównaj ceny</a>`}
     ${c && html`<small class="cena">ostatnio ${zl(c.cena)} (${dataKrotko(c.data)})</small>`}`;
 }
 
 export const kupione = p => html`<span class="kupione"><button class="glowny" data-a="kupione" data-id="${p.id}" aria-label="Kupione: ${p.nazwa}">${ik('ptaszek')}Kupione</button><button class="rozwin" data-a="kupione-wiecej" data-id="${p.id}" aria-label="Kupione, z ceną i datą: ${p.nazwa}">${ik('wdol')}</button></span>`;
 
+const miniatura = p => { const z = adresZdjecia(p.id); return z && html`<img class="miniatura" src="${z}" alt="" loading="lazy" decoding="async">`; };
+
 const karta = ({ p, w }) => html`<li class="karta s-${w.status}">
-  <a class="karta-link" href="#/produkt/${p.id}">${licznik(w)}<span class="opis"><strong>${p.nazwa}</strong><small>${opisStanu(w)}</small>${poziom(w)}</span></a>
+  <a class="karta-link" href="#/produkt/${p.id}">${licznik(w)}<span class="opis"><strong>${p.nazwa}</strong><small>${opisStanu(w)}</small>${poziom(w)}</span>${miniatura(p)}</a>
   <div class="karta-dol">${linki(p)}${kupione(p)}</div>
 </li>`;
 
@@ -74,7 +78,7 @@ const prosba = ({ p, w }) => html`<li class="prosba">
 </li>`;
 
 export function stanWysylki() {
-  const n = S.kolejka.size;
+  const n = doWyslania().length;
   if (!S.set.url) return produkty().length ? html`<a class="pasek-stanu uwaga" href="#/ustawienia">Dane są tylko w tym telefonie. Połącz z Arkuszem</a>` : '';
   if (sync.klucz) return html`<a class="pasek-stanu uwaga" href="#/ustawienia">Klucz dostępu się zmienił. Połącz telefon ponownie</a>`;
   if (sync.blad && n) return html`<p class="pasek-stanu">${sync.blad} ${n} ${odm(n, 'zmiana czeka', 'zmiany czekają', 'zmian czeka')} na wysłanie.</p>`;
@@ -116,11 +120,12 @@ function opisZdarzenia(z) {
 export function widokProduktu(id) {
   const p = produkt(id);
   if (!p) return html`${gora('Nie ma takiego produktu', '#/')}`;
-  const w = prognoza(p), par = parametry(p), z = zdarzenia(id);
+  const w = prognoza(p), par = parametry(p), z = zdarzenia(id), foto = adresZdjecia(id);
   const wiersz = (n, t) => (t ? html`<div><dt>${n}</dt><dd>${t}</dd></div>` : '');
   return html`${gora(p.nazwa, '#/', html`<a class="okragly" href="#/edytuj/${id}" aria-label="Edytuj produkt">${ik('olowek')}</a>`)}
     <div class="karta duza s-${w.status}"><div class="karta-link">${licznik(w)}<span class="opis"><strong>${opisStanu(w)}</strong>${w.przypomnijOd && w.status !== 'kup' ? html`<small>Przypomnę od ${data(w.przypomnijOd)}</small>` : ''}${poziom(w)}</span></div>
       <div class="karta-dol">${linki(p)}${kupione(p)}</div></div>
+    ${foto && html`<img class="zdjecie" src="${foto}" alt="Zdjęcie: ${p.nazwa}">`}
     ${w.prosba ? html`<ul class="karty">${prosba({ p, w })}</ul>` : html`<div class="akcje">
       ${w.otwarteOd && html`<button class="guzik cichy" data-a="koniec" data-id="${id}">Skończyło się</button>`}
       ${w.naZapas && html`<button class="guzik cichy" data-a="otwarte" data-id="${id}">Otwarte</button><button class="guzik cichy" data-a="stan" data-id="${id}">Popraw zapas</button>`}
@@ -145,6 +150,9 @@ export function widokProduktu(id) {
 
 const opcje = (lista, wybrana) => lista.map(x => html`<option value="${x.id ?? x}"${{ __html: (x.id ?? x) === wybrana ? ' selected' : '' }}>${x.nazwa ?? x}</option>`);
 const zaznacz = b => ({ __html: b ? ' checked' : '' });
+export const poleZdjecia = adres => html`${adres ? html`<img src="${adres}" alt="Zdjęcie produktu">` : html`<span class="bez-zdjecia">${ik('aparat')}</span>`}
+  <div><b>Zdjęcie</b><div class="zdjecie-akcje"><button type="button" class="pigulka" data-a="zrob-zdjecie">${adres ? 'Zrób nowe' : 'Zrób zdjęcie'}</button><button type="button" class="pigulka" data-a="z-galerii">Z galerii</button>${adres && html`<button type="button" class="pigulka" data-a="usun-zdjecie">Usuń</button>`}</div></div>`;
+
 const w0 = v => (v == null ? '' : liczba(v));
 
 export function widokFormularza(id) {
@@ -154,8 +162,14 @@ export function widokFormularza(id) {
   const w = p ? prognoza(p) : null;
   return html`${gora(p ? 'Edytuj produkt' : 'Nowy produkt', p ? `#/produkt/${id}` : '#/')}
   <form id="formularz" data-id="${id ?? ''}" novalidate>
+    <div class="dwa kod"><label class="pole">Kod kreskowy (opcjonalnie)<input name="ean" inputmode="numeric" value="${p?.ean}" maxlength="13" autocomplete="off"></label>
+      <button type="button" class="guzik${p ? ' cichy' : ''}" data-a="skanuj">${ik('kod')}Skanuj</button></div>
+    <p class="blad" id="blad-ean" role="alert"></p>
+    <p class="podpowiedz info-kodu" id="info-ean" role="status"></p>
     <label class="pole">Nazwa<input name="nazwa" value="${p?.nazwa}" maxlength="120" autocomplete="off" enterkeyhint="next" required></label>
     <label class="pole">Kategoria<select name="kategoria">${opcje(kategorie(), p?.kategoria ?? 'inne')}</select></label>
+    <div class="pole-zdjecia" id="pole-zdjecia">${poleZdjecia(p && adresZdjecia(id))}</div>
+    <input type="file" id="plik-zdjecia" accept="image/*" hidden>
 
     <fieldset><legend>Na ile starcza</legend>
       <div class="wybor">
@@ -182,8 +196,6 @@ export function widokFormularza(id) {
       <label class="pole">Przypomnij, ile dni przed końcem<input name="przypomnij" inputmode="numeric" autocomplete="off" value="${p?.przypomnij ?? 7}"></label>
       <label class="pole">Sklep<input name="sklep" value="${p?.sklep}" maxlength="80" autocomplete="off"></label>
       <label class="pole">Link do produktu w sklepie<input name="link" type="url" inputmode="url" value="${p?.link}" placeholder="https://" autocomplete="off"></label>
-      <label class="pole">Kod kreskowy<input name="ean" inputmode="numeric" value="${p?.ean}" maxlength="13" autocomplete="off"></label>
-      <p class="blad" id="blad-ean" role="alert"></p>
     </fieldset>
 
     ${!p ? html`<fieldset><legend>Co masz teraz</legend>
@@ -242,10 +254,11 @@ export function stanPolaczenia() {
       <label class="pole">Adres skryptu<input name="url" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
       <label class="pole">Klucz dostępu<input name="klucz" type="password" autocomplete="off"></label>
       <p class="blad" id="blad-polaczenia" role="alert"></p><button class="guzik">Połącz</button></form></details>`;
-  const n = S.kolejka.size;
+  const n = doWyslania().length, zdjec = wstrzymaneZdjecia();
   const kiedy = s.kiedy && new Intl.DateTimeFormat('pl-PL', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Warsaw' }).format(s.kiedy);
   return html`<p>Połączono z arkuszem ${s.arkuszUrl ? html`<a href="${bezpiecznyLink(s.arkuszUrl)}" target="_blank" rel="noopener noreferrer">${s.arkusz}</a>` : s.arkusz}.</p>
     <p class="${sync.blad ? 'blad' : 'cicho'}">${sync.klucz ? 'Klucz dostępu się zmienił. Odłącz telefon i otwórz nowy link z maila.' : sync.trwa ? 'Wysyłam…' : sync.blad ? `${sync.blad} Spróbuję ponownie. Czeka zmian: ${n}.` : n ? `Czeka zmian: ${n}.` : kiedy ? `Wszystko zapisane, ostatnio ${kiedy}.` : ''}</p>
+    ${zdjec ? html`<p class="pasek-stanu uwaga">Zdjęcia są na razie tylko w telefonie (${zdjec}). Żeby trafiły do Arkusza, wklej w nim nową wersję pliku Kod.gs. Opis: README.md, część „Aktualizacje”.</p>` : ''}
     <div class="akcje"><button class="guzik cichy" data-a="wyslij">Synchronizuj teraz</button><button class="guzik cichy" data-a="rozlacz">Odłącz telefon</button></div>`;
 }
 
@@ -254,4 +267,11 @@ export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1>
   <h2>Kategorie</h2>
   <ul class="kategorie">${kategorie().map(k => html`<li><input value="${k.nazwa}" data-kat="${k.id}" maxlength="40" aria-label="Nazwa kategorii">${k.id !== 'inne' ? html`<button class="okragly" data-a="usun-kategorie" data-id="${k.id}" aria-label="Usuń kategorię ${k.nazwa}">${ik('kosz')}</button>` : ''}</li>`)}</ul>
   <form id="nowa-kategoria" class="dwa"><label class="pole">Nowa kategoria<input name="nazwa" maxlength="40" autocomplete="off"></label><button class="guzik cichy">Dodaj</button></form>
+  <h2>Skaner kodów</h2>
+  <form id="ustawienia-skanera">
+    <label class="pole">Czytnik kodów<select name="czytnik">${opcje([{ id: 'auto', nazwa: 'Automatycznie – wbudowany w telefon' }, { id: 'zxing', nazwa: 'ZXing (WebAssembly) – spróbuj, gdy kody czytają się źle' }], skaner().czytnik)}</select></label>
+    <p class="podpowiedz" id="stan-czytnika" role="status"></p>
+    <label class="przelacznik"><span>Wibracja po odczycie</span><input type="checkbox" role="switch" name="wibracje"${zaznacz(skaner().wibracje)}></label>
+    <label class="przelacznik"><span>Dźwięk po odczycie</span><input type="checkbox" role="switch" name="dzwiek"${zaznacz(skaner().dzwiek)}></label>
+  </form>
   <p class="cicho wersja">Zakupy cykliczne, wersja ${WERSJA}</p>`;

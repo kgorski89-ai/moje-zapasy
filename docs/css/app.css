@@ -159,3 +159,37 @@ dialog .pole input { background: var(--tlo); }
 #dymek span { flex: 1 1 180px; padding: 9px 0; }
 #dymek button { min-height: 44px; padding: 0 10px; font-weight: 700; color: #b9c5ff; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Kod kreskowy i zdjęcie w formularzu */
+.dwa.kod { grid-template-columns: 1fr auto; }
+.kod .guzik { gap: 8px; padding: 10px 16px; }
+.kod input { font-variant-numeric: tabular-nums; }
+.info-kodu { color: var(--tekst); }
+.pole-zdjecia { display: flex; align-items: center; gap: 14px; margin: 18px 0; font-size: 15px; }
+.pole-zdjecia > img, .bez-zdjecia { width: 84px; height: 84px; flex: none; border-radius: 12px; object-fit: cover; background: var(--pole2); }
+.bez-zdjecia { display: grid; place-items: center; color: var(--cichy); }
+.pole-zdjecia b { font-weight: 600; }
+.zdjecie-akcje { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.miniatura { width: 64px; height: 64px; flex: none; border-radius: 12px; object-fit: cover; background: var(--pole2); }
+.zdjecie { display: block; width: 100%; max-height: 300px; margin-top: 12px; border-radius: var(--r); object-fit: contain; background: var(--pole); }
+
+/* Skaner: obraz z aparatu na cały ekran, przyciski na dole pod kciukiem */
+#skaner { width: 100%; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border-radius: 0; background: #000; color: #fff; overflow: hidden; }
+#skaner video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sk-ramka { position: absolute; inset: 36% 7%; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45); pointer-events: none; }
+.sk-kolko { position: absolute; width: 64px; height: 64px; margin: -32px 0 0 -32px; border: 3px solid #fff; border-radius: 50%; opacity: 0; pointer-events: none; }
+.sk-kolko.widac { animation: kolko .8s; }
+@keyframes kolko { 0% { opacity: 1; transform: scale(1.4); } 40% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.sk-gora { position: absolute; z-index: 1; inset: calc(8px + env(safe-area-inset-top)) 10px auto; display: flex; justify-content: space-between; }
+.sk-gora button { background: rgb(0 0 0 / .6); }
+#skaner [aria-pressed=true] { background: #fff; color: #000; }
+.sk-wskazowka { position: absolute; inset: auto 7% 65%; text-align: center; font-weight: 600; text-shadow: 0 1px 3px #000; pointer-events: none; }
+.sk-dol { position: absolute; inset: auto 12px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.sk-rzad { display: flex; align-items: center; gap: 8px; }
+.sk-rzad .pigulka { background: rgb(0 0 0 / .6); }
+.sk-zoom { display: flex; margin-left: auto; padding: 4px; border-radius: 26px; background: rgb(0 0 0 / .6); }
+.sk-zoom button { min-width: 46px; height: 44px; padding: 0 6px; border-radius: 22px; font-weight: 700; }
+#skaner :focus-visible { outline-color: #fff; }
+.sk-blad { position: absolute; inset: 0; display: none; align-content: center; justify-items: center; gap: 20px; padding: 24px; text-align: center; background: #000; }
+#skaner[data-stan=blad] .sk-blad { display: grid; }
+#skaner[data-stan=blad] :is(.sk-rzad, .sk-ramka, .sk-wskazowka, [data-s=latarka]) { display: none; }

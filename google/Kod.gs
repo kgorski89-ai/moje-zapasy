@@ -1,13 +1,13 @@
 /**
- * ZAKUPY CYKLICZNE – część w Arkuszu Google (wersja 0.1)
+ * ZAKUPY CYKLICZNE – część w Arkuszu Google (wersja 0.2)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
- * Co robi: przyjmuje zmiany z telefonu, zapisuje je w arkuszach „Produkty”, „Zdarzenia” i „Ustawienia”
+ * Co robi: przyjmuje zmiany z telefonu, zapisuje je w arkuszach „Produkty”, „Zdarzenia”, „Ustawienia” i „Zdjęcia”
  * i oddaje te, których telefon jeszcze nie zna. Niczego nie kasuje: usunięte wpisy mają znacznik „tak” w kolumnie „Usunięte”.
  * Klucz dostępu jest we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.1';
+const WERSJA = '0.2';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/moje-zapasy/';
 const STREFA = 'Europe/Warsaw';
 
@@ -17,6 +17,8 @@ const ARKUSZE = {
   produkt: { nazwa: 'Produkty', kolumny: ['Nazwa', 'Kategoria', 'Opakowanie', 'Zużycie', 'Na zapas', 'Przypomnij (dni przed)', 'Sklep', 'Link', 'Kod kreskowy', 'Notatka'], wiersz: wierszProduktu_ },
   zdarzenie: { nazwa: 'Zdarzenia', kolumny: ['Data', 'Produkt', 'Co', 'Ile', 'Cena za opakowanie', 'Razem', 'Sklep'], wiersz: wierszZdarzenia_ },
   ustawienia: { nazwa: 'Ustawienia', kolumny: ['Nazwa', 'Wartość'], wiersz: r => [r.id === 'kategorie' ? 'Kategorie' : r.id, r.lista ? r.lista.map(k => k.nazwa).join(', ') : ''] },
+  // Zdjęcia zajmują dużo miejsca, dlatego ich treść (kolumna „Dane”) jest czytana tylko wtedy, gdy telefon jej potrzebuje.
+  zdjecie: { nazwa: 'Zdjęcia', kolumny: ['Produkt', 'Znacznik czasu'], wiersz: (z, k) => [k.nazwy[z.pid] || '', z.zm], duze: true },
 };
 const CO = { zakup: 'Kupione', otwarte: 'Otwarte', koniec: 'Skończyło się', trwa: 'Jeszcze nie otwarte', stan: 'Poprawiony zapas', cykl: 'Cykl z historii' };
 
@@ -147,7 +149,7 @@ function synchronizuj_(d) {
     const zwrot = [];
     Object.keys(dane).forEach(t => dane[t].rekordy.forEach(r => {
       if (przyjete[r.id]) return;
-      if (dane[t].rewizje[r.id] > od || (wyslane[r.id] && r.zm > wyslane[r.id])) zwrot.push(r);
+      if (dane[t].rewizje[r.id] > od || (wyslane[r.id] && r.zm > wyslane[r.id])) zwrot.push(ARKUSZE[t].duze ? duzyRekord_(dane[t], r.id) : r);
     }));
     return { rewizja: rewizja, rekordy: zwrot };
   } finally { blokada.releaseLock(); }
@@ -182,6 +184,17 @@ function wczytaj_(typ) {
   const a = arkusz_(typ), n = a.getLastRow() - 1, szer = ARKUSZE[typ].kolumny.length;
   const wynik = { arkusz: a, rekordy: [], wgId: {}, rewizje: {}, wiersze: {}, ostatni: n + 1 };
   if (n < 1) return wynik;
+  if (ARKUSZE[typ].duze) {
+    a.getRange(2, szer, n, 5).getValues().forEach((w, i) => { // Znacznik czasu, ID, Zmieniono, Usunięte, Rewizja
+      if (!w[1]) return;
+      const r = { id: w[1], typ: typ, zm: Number(w[0]) };
+      wynik.rekordy.push(r);
+      wynik.wgId[r.id] = r;
+      wynik.rewizje[r.id] = Number(w[4]);
+      wynik.wiersze[r.id] = i + 2;
+    });
+    return wynik;
+  }
   a.getRange(2, szer + 1, n, TECHNICZNE.length).getValues().forEach((w, i) => {
     if (!w[0] || !w[4]) return;
     const r = JSON.parse(w[4]);
@@ -191,6 +204,10 @@ function wczytaj_(typ) {
     wynik.wiersze[r.id] = i + 2;
   });
   return wynik;
+}
+
+function duzyRekord_(dane, id) {
+  return JSON.parse(dane.arkusz.getRange(dane.wiersze[id], ARKUSZE.zdjecie.kolumny.length + TECHNICZNE.length, 1, 1).getValues()[0][0]);
 }
 
 function zapisz_(typ, rekordy, dane, rewizja, kontekst) {

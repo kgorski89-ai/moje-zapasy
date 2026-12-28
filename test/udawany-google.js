@@ -1,7 +1,7 @@
 // Udawany Google: prawdziwy plik google/Kod.gs działa w przeglądarce na arkuszu trzymanym w pamięci.
 export async function udawanyGoogle() {
   const { default: uruchom } = await import('/test/kod-gs.js');
-  const wl = new Map(), karty = new Map(), maile = [], g = { siec: true, opoznienie: 0, zapytan: 0 };
+  const wl = new Map(), karty = new Map(), maile = [], g = { siec: true, opoznienie: 0, zapytan: 0, bazy: {}, pytania: [] };
   let nr = 0, blokada = false;
 
   class Zakres {
@@ -45,11 +45,18 @@ export async function udawanyGoogle() {
   // Zapytania aplikacji do /exec trafiają do skryptu, reszta idzie normalnie.
   const prawdziwy = globalThis.__prawdziwyFetch ??= fetch.bind(globalThis);
   globalThis.fetch = async (u, o) => {
+    if (String(u).includes('openfoodfacts.org')) { // otwarte bazy: g.bazy = { kod: produkt }
+      const kod = String(u).match(/product\/(\d+)\.json/)[1];
+      g.pytania.push(kod);
+      if (g.bazySiec === false) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify(g.bazy[kod] ? { product: g.bazy[kod] } : { status: 'failure' }), { status: g.bazy[kod] ? 200 : 404 });
+    }
     if (!String(u).endsWith('/exec')) return prawdziwy(u, o);
     g.zapytan++;
     if (g.opoznienie) await new Promise(r => setTimeout(r, g.opoznienie));
     if (!g.siec) throw new TypeError('Failed to fetch');
-    const odp = f.doPost({ postData: { contents: o.body } });
+    let odp = f.doPost({ postData: { contents: o.body } });
+    if (g.staryskrypt) odp = JSON.stringify({ ...JSON.parse(odp), wersja: '0.1' });
     if (g.zgubOdpowiedz) { g.zgubOdpowiedz = false; throw new TypeError('Failed to fetch'); }
     return new Response(odp, { status: 200 });
   };

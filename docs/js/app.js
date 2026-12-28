@@ -1,9 +1,12 @@
 import {
-  S, wczytaj, zapisz, zapiszUstawienia, dzis, produkt, produkty, kategorie, parametry, prognoza, zdarzenia, noweId, noweZdarzenie, poprawnyKod,
+  S, wczytaj, zapisz, zapiszUstawienia, dzis, produkt, produkty, kategorie, parametry, prognoza, zdarzenia, noweId, noweZdarzenie, poprawnyKod, produktZKodem,
 } from './dane.js';
 import * as Y from './synchronizacja.js';
 import * as W from './widoki.js';
 import { wstaw } from './html.js';
+import { skanuj, zamknijSkaner, przygotujCzytnik, zapiszUstawieniaSkanera } from './skaner.js';
+import { znajdzNazwe } from './bazy.js';
+import { zmniejsz, idZdjecia } from './zdjecia.js';
 
 const P = globalThis.Prognoza;
 const $ = s => document.querySelector(s);
@@ -30,6 +33,7 @@ function przejscie() {
   const [a, b] = trasa();
   if (a === 'polacz') return polaczZLinku(b);
   if (okno.open) okno.close('');
+  zamknijSkaner();
   rysuj();
   scrollTo(0, wstecz ? przewiniecia.get(location.hash) ?? 0 : 0);
 }
@@ -192,6 +196,87 @@ function bladKodu(kod) {
   return /^(\d{8}|\d{12,13})$/.test(kod) ? 'Ostatnia cyfra się nie zgadza – sprawdź numer.' : 'Kod kreskowy ma 8, 12 albo 13 cyfr.';
 }
 
+// ───────── Kod kreskowy i nazwa z otwartych baz ─────────
+
+function wstrzasnij(pole) { pole.classList.remove('trzesie'); void pole.offsetWidth; pole.classList.add('trzesie'); }
+
+let zegarKodu;
+/** Pełny, poprawny kod przyjmuje się sam. Przy 8 i 12 cyfrach chwilę czekamy, bo to może być dopiero początek dłuższego. */
+function wpisanoKod(pole) {
+  const kod = pole.value.replace(/\D/g, ''), pelny = kod.length === 13;
+  if (kod !== pole.value) pole.value = kod;
+  clearTimeout(zegarKodu);
+  $('#info-ean').textContent = '';
+  $('#blad-ean').textContent = pelny ? bladKodu(kod) : '';
+  if (pelny && bladKodu(kod)) return wstrzasnij(pole);
+  if (kod && poprawnyKod(kod)) zegarKodu = setTimeout(() => przyjmijKod(pole.form, kod), pelny ? 0 : 1200);
+}
+
+/** Wpisuje nazwę i wielkość z bazy, ale nigdy nie zmienia tego, co już wpisałeś. */
+async function przyjmijKod(form, kod) {
+  const pole = form.elements.ean, info = $('#info-ean'), aktualny = () => form.isConnected && pole.value === kod;
+  if (!aktualny() || form.dataset.kod === kod) return;
+  form.dataset.kod = kod;
+  $('#blad-ean').textContent = '';
+  const jest = produktZKodem(kod, form.dataset.id);
+  if (jest) {
+    const { wynik } = await otworz(W.oknoPytania('Masz już ten produkt', `Ten kod ma na Twojej liście „${jest.nazwa}”.`, 'Pokaż produkt'));
+    if (wynik === 'tak') return location.replace(`#/produkt/${jest.id}`);
+    if (!aktualny()) return;
+  }
+  info.textContent = 'Szukam nazwy w otwartych bazach…';
+  let znalezione;
+  try { znalezione = await znajdzNazwe(kod); } catch {
+    if (aktualny()) { info.textContent = `${navigator.onLine ? 'Bazy produktów nie odpowiadają.' : 'Brak internetu.'} Wpisz nazwę ręcznie.`; delete form.dataset.kod; }
+    return;
+  }
+  if (!aktualny()) return;
+  const { nazwa, wielkosc, jednostka } = form.elements;
+  if (!znalezione) { info.textContent = 'Tego kodu nie ma w otwartych bazach. Wpisz nazwę ręcznie.'; if (!nazwa.value) nazwa.focus(); return; }
+  const wolna = !tekst(nazwa.value) || nazwa.value === form.dataset.nazwaZBazy;
+  if (wolna) { nazwa.value = znalezione.nazwa; form.dataset.nazwaZBazy = znalezione.nazwa; }
+  if (znalezione.wielkosc && !wielkosc.value) { wielkosc.value = String(znalezione.wielkosc.ile).replace('.', ','); jednostka.value = znalezione.wielkosc.jednostka; }
+  info.textContent = wolna ? `Nazwa z bazy ${znalezione.baza}. Popraw ją, jeśli trzeba.` : `W bazie ${znalezione.baza}: „${znalezione.nazwa}”. Zostawiam Twoją nazwę.`;
+  dopasujFormularz();
+}
+
+// ───────── Zdjęcie ─────────
+
+/** form.zdjecie: brak = bez zmian, tekst = nowe zdjęcie, null = usunięte. Zapisuje się razem z formularzem. */
+function pokazZdjecie(form, dane) { form.zdjecie = dane; wstaw($('#pole-zdjecia'), W.poleZdjecia(dane)); }
+
+function rekordZdjecia(form, pid) {
+  if (form.zdjecie === undefined) return [];
+  const id = idZdjecia(pid), stare = S.rek.get(id);
+  if (form.zdjecie) return [{ id, typ: 'zdjecie', pid, dane: form.zdjecie, usun: 0 }];
+  return stare && !stare.usun ? [{ ...stare, usun: 1 }] : [];
+}
+
+const akcjeFormularza = {
+  skanuj: async form => {
+    const wynik = await skanuj();
+    if (!form.isConnected || !wynik) return;
+    const pole = form.elements.ean;
+    if (wynik.recznie) return pole.focus();
+    pole.value = wynik.kod;
+    clearTimeout(zegarKodu);
+    przyjmijKod(form, wynik.kod);
+  },
+  'zrob-zdjecie': () => { const p = $('#plik-zdjecia'); p.setAttribute('capture', 'environment'); p.click(); },
+  'z-galerii': () => { const p = $('#plik-zdjecia'); p.removeAttribute('capture'); p.click(); },
+  'usun-zdjecie': form => pokazZdjecie(form, null),
+};
+
+async function wybranoZdjecie(pole) {
+  const form = pole.form, plik = pole.files[0];
+  pole.value = '';
+  if (!plik) return;
+  try {
+    const dane = await zmniejsz(plik);
+    if (form.isConnected) pokazZdjecie(form, dane);
+  } catch { powiedz('Nie udało się otworzyć tego zdjęcia. Spróbuj zrobić nowe.'); }
+}
+
 function noweParametry(p, nowe, f) {
   const lista = structuredClone(p.parametry), ost = lista.at(-1);
   const rozne = () => Object.keys(nowe).some(k => (nowe[k] ?? null) !== (lista.at(-1)[k] ?? null));
@@ -227,7 +312,7 @@ function zapiszFormularz(form) {
 
   const wspolne = { nazwa: tekst(f.nazwa), kategoria: f.kategoria, sklep: tekst(f.sklep), link, ean: kod, przypomnij: naCalkowita(f.przypomnij, 0, 365, 7), notatka: tekst(f.notatka) };
   if (p) {
-    zapisz({ ...p, ...wspolne, parametry: noweParametry(p, nowe, f) });
+    zapisz({ ...p, ...wspolne, parametry: noweParametry(p, nowe, f) }, ...rekordZdjecia(form, p.id));
     powiedz('Zapisano zmiany.');
     return wroc(`#/produkt/${p.id}`);
   }
@@ -236,7 +321,7 @@ function zapiszFormularz(form) {
   if (f.otwarteOd && f.otwarteOd <= dzis()) start.push(noweZdarzenie(nowy.id, 'otwarte', f.otwarteOd));
   const zapas = nowe.naZapas ? naCalkowita(f.zapas, 0, 99, 0) : 0;
   if (zapas) start.push({ ...noweZdarzenie(nowy.id, 'stan', dzis(), { zapas }), utw: Date.now() + 1 });
-  zapisz(nowy, ...start);
+  zapisz(nowy, ...start, ...rekordZdjecia(form, nowy.id));
   navigator.storage?.persist?.();
   powiedz(`Dodano: ${nowy.nazwa}.`, { n: 'Dodaj następny', fn: () => idz('#/nowy') });
   location.replace('#/');
@@ -278,6 +363,7 @@ ekran.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b) return;
   const { a, id } = b.dataset;
+  if (akcjeFormularza[a]) return akcjeFormularza[a]($('#formularz'));
   if (akcje[a]) { const p = produkt(id); if (p) akcje[a](p, b); return; }
   if (a === 'wstecz' && stos.length > 1) { e.preventDefault(); history.back(); }
   if (a === 'wpis') poprawWpis(id);
@@ -296,16 +382,26 @@ ekran.addEventListener('click', async e => {
 ekran.addEventListener('input', e => {
   if (!e.target.closest('#formularz')) return;
   $('#blad-formularza').textContent = '';
-  if (e.target.name === 'ean') {
-    const kod = e.target.value.replace(/\D/g, '');
-    if (kod !== e.target.value) e.target.value = kod;
-    $('#blad-ean').textContent = kod.length === 13 ? bladKodu(kod) : '';
-    if (kod.length === 13 && bladKodu(kod)) { e.target.classList.remove('trzesie'); void e.target.offsetWidth; e.target.classList.add('trzesie'); }
-  }
+  if (e.target.name === 'ean') wpisanoKod(e.target);
   dopasujFormularz();
 });
 
-ekran.addEventListener('change', e => {
+ekran.addEventListener('change', async e => {
+  if (e.target.id === 'plik-zdjecia') return wybranoZdjecie(e.target);
+  if (e.target.closest('#ustawienia-skanera')) {
+    const f = Object.fromEntries(new FormData(e.target.form)), stan = $('#stan-czytnika');
+    zapiszUstawieniaSkanera({ czytnik: f.czytnik, wibracje: f.wibracje === 'on', dzwiek: f.dzwiek === 'on' });
+    if (e.target.name !== 'czytnik') return;
+    stan.textContent = 'Uruchamiam czytnik…';
+    try { stan.textContent = await przygotujCzytnik() === 'zxing' ? 'Działa czytnik ZXing.' : 'Działa czytnik wbudowany w telefon.'; } catch { stan.textContent = 'Czytnik się nie uruchomił. Sprawdź internet i wybierz go jeszcze raz.'; }
+    return;
+  }
+  if (e.target.name === 'ean') { // po wyjściu z pola wiadomo już, że kod jest cały
+    const blad = bladKodu(e.target.value);
+    $('#blad-ean').textContent = blad;
+    if (blad) wstrzasnij(e.target);
+    return;
+  }
   const id = e.target.dataset.kat;
   if (!id) return;
   const nazwa = tekst(e.target.value);
@@ -342,7 +438,7 @@ addEventListener('online', () => Y.odRazu());
 
 let dzienEkranu = dzis();
 document.addEventListener('visibilitychange', async () => {
-  if (document.visibilityState !== 'visible') { if (S.kolejka.size) Y.synchronizuj(); return; }
+  if (document.visibilityState !== 'visible') { if (Y.doWyslania().length) Y.synchronizuj(); return; }
   // Mogła zacząć się nowa doba albo druga karta zapisała coś nowego.
   await wczytaj();
   if (dzienEkranu !== dzis() || !wpisuje()) { dzienEkranu = dzis(); odswiez(); }

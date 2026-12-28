@@ -33,7 +33,7 @@ export default async function testy() {
   const karma = await dodaj({ nazwa: 'Karma <b>sucha</b>', kategoria: 'pies', tryb: 'dawka', wielkosc: '12', jednostka: 'kg', dawka: '250', jednostkaDawki: 'g', naZapas: true, ean: '5900512300108', link: 'sklep.example/karma' });
   ok('formularz zapisuje parametry', [karma.parametry[0].wielkosc, karma.parametry[0].dawka, karma.parametry[0].naZapas, karma.link], [12, 250, true, 'https://sklep.example/karma']);
   ok('znaki specjalne w nazwie są bezpieczne', [q('.karta strong').textContent, q('.karta strong b')], ['Karma <b>sucha</b>', null]);
-  ok('Ceneo i Zamów', qa('.karta-dol a').map(a => a.getAttribute('href')), ['https://sklep.example/karma', 'https://www.ceneo.pl/;szukaj-5900512300108']);
+  ok('Ceneo i Zamów', qa('.karta-dol a').map(a => a.getAttribute('href')), ['https://sklep.example/karma', 'https://www.ceneo.pl/;szukaj-Karma+b+sucha+b']);
 
   // ── Scenariusz 1 na ekranie
   await klik('[data-a="kupione-wiecej"]');
@@ -84,7 +84,50 @@ export default async function testy() {
   ok('zła cyfra kontrolna', [q('#blad-ean').textContent, q('#formularz').elements.ean.classList.contains('trzesie')], ['Ostatnia cyfra się nie zgadza – sprawdź numer.', true]);
   ok('kody EAN i UPC', ['5900512300108', '96385074', '036000291452', '04252614', '04252615', '123'].map(D.poprawnyKod), [true, true, true, true, false, false]);
 
-  // ── Połączenie z Arkuszem linkiem z maila
+  // ── Nazwa z otwartych baz po wpisaniu kodu
+  const B = await import('/js/bazy.js'), C = await import('/js/config.js');
+  g.bazy = { 3182550402439: { brands: 'Royal Canin, RC', product_name: 'Medium Puppy', product_name_pl: 'Karma Medium Puppy', quantity: '15 kg', product_type: 'petfood' } };
+  const form = () => q('#formularz').elements, wpiszKod = async (k, ms = 80) => { wpisz(q('#formularz'), { ean: k }); await cz(ms); };
+  await idz('#/nowy'); g.pytania.length = 0;
+  await wpiszKod('3182550402439');
+  ok('pełny kod przyjmuje się sam', [form().nazwa.value, form().wielkosc.value, form().jednostka.value], ['Royal Canin Karma Medium Puppy', '15', 'kg']);
+  ok('widać, z której bazy', q('#info-ean').textContent, 'Nazwa z bazy Open Pet Food Facts. Popraw ją, jeśli trzeba.');
+  wpisz(q('#formularz'), { nazwa: 'Moja karma', wielkosc: '3' });
+  await wpiszKod('4005900136268');
+  ok('brak w bazach', [q('#info-ean').textContent, form().nazwa.value], ['Tego kodu nie ma w otwartych bazach. Wpisz nazwę ręcznie.', 'Moja karma']);
+  await wpiszKod('3182550402439');
+  ok('własna nazwa i wielkość zostają', [form().nazwa.value, form().wielkosc.value], ['Moja karma', '3']);
+  g.bazySiec = false; await wpiszKod('5449000000996');
+  ok('bazy nie działają', q('#info-ean').textContent, 'Bazy produktów nie odpowiadają. Wpisz nazwę ręcznie.'); g.bazySiec = true;
+  g.pytania.length = 0; await wpiszKod('96385074'); ok('8 cyfr: najpierw chwila na dopisanie', g.pytania.length, 0);
+  await cz(1300); ok('8 cyfr: potem przyjęte', g.pytania, ['96385074']);
+  await wpiszKod('5900512300108', 150);
+  ok('kod, który już jest na liście', [q('#okno h2').textContent, q('#okno p').textContent], ['Masz już ten produkt', 'Ten kod ma na Twojej liście „Karma <b>sucha</b>”.']);
+  await klik('#okno button[value=tak]', 150); ok('pokazuje ten produkt', location.hash, `#/produkt/${karma.id}`);
+  ok('wielkości z baz', ['1,5 kg', '330 ml', '200g', '75 cl', '6 x 100 g', '80 pcs', ''].map(x => { const y = B.wielkosc(x); return y && `${y.ile} ${y.jednostka}`; }), ['1.5 kg', '330 ml', '200 g', '750 ml', null, null, null]);
+  ok('adres Ceneo', C.adresCeneo('Żel do prania Ariel 1,5 l / kolor'), 'https://www.ceneo.pl/;szukaj-%C5%BBel+do+prania+Ariel+1+5+l+kolor');
+
+  // ── Zdjęcia
+  const plik = async (sz, wy, szum) => { const c = Object.assign(document.createElement('canvas'), { width: sz, height: wy }), x = c.getContext('2d');
+    x.fillStyle = '#c33'; x.fillRect(0, 0, sz, wy);
+    if (szum) for (let i = 0; i < 60000; i++) { x.fillStyle = `hsl(${Math.random() * 360} 80% 50%)`; x.fillRect(Math.random() * sz, Math.random() * wy, 14, 14); }
+    return new File([await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92))], 'z.jpg', { type: 'image/jpeg' }); };
+  const wybierz = async f => { const d = new DataTransfer(); d.items.add(f); const e = q('#plik-zdjecia'); e.files = d.files; e.dispatchEvent(new Event('change', { bubbles: true })); for (let i = 0; i < 100 && !q('#pole-zdjecia img'); i++) await cz(50); };
+  const Z = await import('/js/zdjecia.js');
+  await idz(`#/edytuj/${kreatyna.id}`); await wybierz(await plik(3000, 4000, true));
+  const rozmiar = q('#formularz').zdjecie.length;
+  ok('duże zdjęcie mieści się w komórce', [rozmiar <= 44000, rozmiar > 5000], [true, true]);
+  ok('przed zapisem nic się nie zmienia', S.rek.has(Z.idZdjecia(kreatyna.id)), false);
+  q('#formularz').requestSubmit(); await cz(120); await idz(`#/produkt/${kreatyna.id}`);
+  await q('.zdjecie').decode(); ok('zdjęcie na karcie produktu', q('.zdjecie').naturalHeight > q('.zdjecie').naturalWidth, true);
+  await idz('#/'); ok('miniatura na liście', [Boolean(karta('Kreatyna').querySelector('.miniatura')), qa('.miniatura').length], [true, 1]);
+  await idz(`#/edytuj/${kreatyna.id}`); await klik('[data-a=usun-zdjecie]'); ok('usunięcie widać w formularzu', Boolean(q('#pole-zdjecia img')), false);
+  q('#formularz').requestSubmit(); await cz(120); ok('zdjęcie usunięte', Z.adresZdjecia(kreatyna.id), null);
+  await idz(`#/edytuj/${kreatyna.id}`); await wybierz(await plik(800, 600)); q('#formularz').requestSubmit(); await cz(120);
+  ok('nowe zdjęcie po usuniętym', Boolean(Z.adresZdjecia(kreatyna.id)), true);
+
+  // ── Połączenie z Arkuszem linkiem z maila (na początku ze starym skryptem, który nie zna zdjęć)
+  g.staryskrypt = true;
   g.przygotuj(); g.doGet();
   ok('mail z linkiem', [g.maile.length, g.maile[0].to], [1, 'ja@example.com']);
   const link = g.maile[0].htmlBody.match(/href="[^"#]*(#[^"]+)"/)[1];
@@ -92,9 +135,25 @@ export default async function testy() {
   ok('pyta przed połączeniem', q('#okno').open && q('#okno p').textContent.includes('„Zakupy cykliczne”'), true);
   ok('klucz znika z adresu', location.hash, '#/ustawienia');
   await klik('#okno button[value=tak]', 400);
+  ok('stary skrypt: zdjęcie czeka, reszta idzie', [[...S.kolejka], g.wiersze('Zdjęcia').length], [[Z.idZdjecia(kreatyna.id)], 0]);
+  ok('informacja o nowym Kod.gs', q('#polaczono .uwaga').textContent.includes('(1)') && !q('#polaczono').textContent.includes('Czeka zmian'), true);
+  g.staryskrypt = false; await Y.odRazu();
+  ok('nowy skrypt: zdjęcie wysłane', [S.kolejka.size, g.wiersze('Zdjęcia').length, g.wiersze('Zdjęcia')[0][0], Boolean(q('#polaczono .uwaga'))], [0, 1, 'Kreatyna', false]);
   ok('wszystko w Arkuszu', [S.kolejka.size, g.wiersze('Produkty').length, g.wiersze('Zdarzenia').length], [0, 2, [...S.rek.values()].filter(r => r.typ === 'zdarzenie').length]);
   ok('czytelny wiersz zakupu', g.wiersze('Zdarzenia').find(x => x[4] === 189.5).slice(0, 7), ['2026-12-01', 'Karma <b>sucha</b>', 'Kupione', 2, 189.5, 379, '']);
   ok('kod kreskowy jako tekst', g.wiersze('Produkty')[0][8], '5900512300108');
+
+  // ── Zapis w chwili, gdy po powrocie do aplikacji dane wczytują się od nowa
+  let zgubione = 0;
+  for (let i = 0; i < 24; i++) {
+    const wczytywanie = D.wczytaj(), t = performance.now();
+    while (performance.now() - t < i / 2) await new Promise(r => { const m = new MessageChannel(); m.port1.onmessage = r; m.port2.postMessage(0); });
+    const z = D.noweZdarzenie(kreatyna.id, 'zakup', '2019-01-01', { ile: 1, usun: 1 });
+    D.zapisz(z); await wczytywanie; await cz(5);
+    if (!S.rek.has(z.id)) zgubione++;
+  }
+  ok('zapis podczas wczytywania nie ginie', zgubione, 0);
+  await Y.synchronizuj(); while (S.kolejka.size) await cz(50);
 
   // ── Brak internetu, zgubiona odpowiedź, powrót
   g.siec = false; await idz('#/');
@@ -111,6 +170,10 @@ export default async function testy() {
   const zdalna = { ...D.produkt(kreatyna.id), nazwa: 'Kreatyna z komputera', zm: Date.now() + 5000 };
   const r = post({ akcja: 'synchronizuj', od: 0, rekordy: [zdalna] });
   ok('komputer dostaje całość poza tym, co wysłał', r.rekordy.length, S.rek.size - 1);
+  ok('razem ze zdjęciem', r.rekordy.find(x => x.typ === 'zdjecie'), S.rek.get(Z.idZdjecia(kreatyna.id)));
+  ok('znane zdjęcie nie wraca', post({ akcja: 'synchronizuj', od: r.rewizja, rekordy: [] }).rekordy.length, 0);
+  D.zapisz({ ...S.rek.get(Z.idZdjecia(kreatyna.id)), usun: 1 }); await Y.synchronizuj();
+  ok('zmiana zdjęcia nadpisuje wiersz', [g.wiersze('Zdjęcia').length, g.wiersze('Zdjęcia')[0][4]], [1, 'tak']);
   await Y.odRazu(); await cz(50); ok('zmiana z komputera na telefonie', D.produkt(kreatyna.id).nazwa, 'Kreatyna z komputera');
   post({ akcja: 'synchronizuj', od: 0, rekordy: [{ ...zdalna, nazwa: 'Stara', zm: 5 }] });
   await Y.odRazu(); ok('starsza wersja nie nadpisuje nowszej', [D.produkt(kreatyna.id).nazwa, g.wiersze('Produkty').length], ['Kreatyna z komputera', 2]);

@@ -19,7 +19,9 @@ function db() {
   return dbp;
 }
 
+let zapisow = 0;
 async function tx(magazyny, tryb, fn) {
+  if (tryb === 'readwrite') zapisow++;
   const t = (await db()).transaction(magazyny, tryb);
   const wynik = fn(...[].concat(magazyny).map(m => t.objectStore(m)));
   return new Promise((ok, zle) => {
@@ -31,9 +33,14 @@ async function tx(magazyny, tryb, fn) {
 export const S = { rek: new Map(), kolejka: new Set(), set: {} };
 
 export async function wczytaj() {
-  const [rek, kol, set] = await Promise.all([
-    tx('rekordy', 'readonly', m => m.getAll()), tx('kolejka', 'readonly', m => m.getAllKeys()), tx('ustawienia', 'readonly', m => m.get('u')),
-  ]);
+  let rek, kol, set, przed;
+  // Gdy w trakcie wczytywania coś się zapisze, czytamy jeszcze raz. Inaczej świeży wpis zniknąłby z ekranu.
+  do {
+    przed = zapisow;
+    [rek, kol, set] = await Promise.all([
+      tx('rekordy', 'readonly', m => m.getAll()), tx('kolejka', 'readonly', m => m.getAllKeys()), tx('ustawienia', 'readonly', m => m.get('u')),
+    ]);
+  } while (przed !== zapisow);
   S.rek = new Map(rek.map(r => [r.id, r]));
   S.kolejka = new Set(kol);
   S.set = set instanceof IDBRequest ? {} : set ?? {};
@@ -109,14 +116,18 @@ export function noweZdarzenie(pid, rodzaj, data, reszta = {}) {
   return { id: noweId(), typ: 'zdarzenie', pid, rodzaj, data, utw: Date.now(), ...reszta };
 }
 
-/** Cyfra kontrolna EAN-13, EAN-8, UPC-A i UPC-E. */
-export function poprawnyKod(kod) {
-  if (!/^(\d{8}|\d{12,13})$/.test(kod)) return false;
-  const suma = k => (10 - [...k.slice(0, -1)].reverse().reduce((s, c, i) => s + c * (i % 2 ? 1 : 3), 0) % 10) % 10 === +k.at(-1);
-  if (suma(kod)) return true;
-  if (kod.length !== 8 || !/^[01]/.test(kod)) return false;
-  // UPC-E to skrócony UPC-A: cyfrę kontrolną liczy się z pełnej postaci.
+const cyfraSieZgadza = k => (10 - [...k.slice(0, -1)].reverse().reduce((s, c, i) => s + c * (i % 2 ? 1 : 3), 0) % 10) % 10 === +k.at(-1);
+
+/** UPC-E to skrócony UPC-A: zwraca pełną postać. Inne kody zostają bez zmian. */
+export function pelnyKod(kod) {
+  if (!/^[01]\d{7}$/.test(kod) || cyfraSieZgadza(kod)) return kod;
   const [n, a, b, c, d, e, f, k] = kod;
-  const pelny = f < 3 ? n + a + b + f + '0000' + c + d + e : f === '3' ? n + a + b + c + '00000' + d + e : f === '4' ? n + a + b + c + d + '00000' + e : n + a + b + c + d + e + '0000' + f;
-  return suma(pelny + k);
+  return (f < 3 ? n + a + b + f + '0000' + c + d + e : f === '3' ? n + a + b + c + '00000' + d + e : f === '4' ? n + a + b + c + d + '00000' + e : n + a + b + c + d + e + '0000' + f) + k;
 }
+
+/** Cyfra kontrolna EAN-13, EAN-8, UPC-A i UPC-E. */
+export const poprawnyKod = kod => /^(\d{8}|\d{12,13})$/.test(kod) && cyfraSieZgadza(pelnyKod(kod));
+
+/** Ten sam kod bywa odczytany z zerem na początku albo bez niego. */
+const doPorownania = kod => pelnyKod(kod ?? '').replace(/^0+/, '');
+export const produktZKodem = (kod, pozaId) => produkty().find(p => p.id !== pozaId && p.ean && doPorownania(p.ean) === doPorownania(kod)) ?? null;
