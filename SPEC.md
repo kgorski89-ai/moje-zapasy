@@ -21,6 +21,9 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 15. **Daty z historii:** sama data zakupu nie mówi, kiedy opakowanie otwarto. Dlatego otwarcie lub kolejny zakup krótko po niej (do połowy lub ćwierci zwykłego cyklu) nie zamyka cyklu.
 16. **Podobny zakup w imporcie:** gdy w aplikacji jest już zakup z tego samego dnia albo do 4 dni obok, podgląd go odznacza, a ja mogę go zaznaczyć.
 17. **Skaner:** czytnik wbudowany w Androida potrafi bez błędu odpowiadać „brak kodów”, gdy moduł Google nie jest gotowy. Dlatego po ok. 1 s zawsze dołącza ZXing, a żadna prośba do aparatu nie może wstrzymać czytania. Zapasowa droga to zdjęcie kodu.
+18. **Dawka** może być dzienna, tygodniowa albo miesięczna (miesiąc = 365/12 dnia). Zmiana okresu to zmiana dawki, więc działa od wybranego dnia.
+19. **„Nie wiem”:** produkt bez czasu i bez dawki jest dozwolony. Prognoza powstaje po pierwszym zakończonym cyklu.
+20. **Zakup przy dodawaniu produktu** zapisuje się jak zwykłe „Kupione” (z ceną, więc wejdzie do wydatków). Data „od kiedy używasz” późniejsza niż zakup przesuwa początek zużycia i nie jest cyklem do nauki.
 
 ### Etapy
 

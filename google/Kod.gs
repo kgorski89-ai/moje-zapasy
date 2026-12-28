@@ -1,5 +1,5 @@
 /**
- * ZAKUPY CYKLICZNE – część w Arkuszu Google (wersja 0.2)
+ * ZAKUPY CYKLICZNE – część w Arkuszu Google (wersja 0.3.2)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -7,7 +7,7 @@
  * i oddaje te, których telefon jeszcze nie zna. Niczego nie kasuje: usunięte wpisy mają znacznik „tak” w kolumnie „Usunięte”.
  * Klucz dostępu jest we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.2';
+const WERSJA = '0.3.2';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/moje-zapasy/';
 const STREFA = 'Europe/Warsaw';
 
@@ -232,7 +232,7 @@ function czysty_(v) {
 
 function wierszProduktu_(p, k) {
   const x = p.parametry[p.parametry.length - 1], kat = (k.kategorie || []).filter(c => c.id === p.kategoria)[0];
-  const zuzycie = x.tryb === 'dawka' ? x.dawka + ' ' + x.jednostkaDawki + ' dziennie' : x.szacunek ? 'starcza na ' + x.szacunek + ' dni' : '';
+  const zuzycie = x.tryb === 'dawka' ? x.dawka + ' ' + x.jednostkaDawki + ({ tydzien: ' tygodniowo', miesiac: ' miesięcznie' }[x.okres] || ' dziennie') : x.szacunek ? 'starcza na ' + x.szacunek + ' dni' : '';
   return [p.nazwa, kat ? kat.nazwa : p.kategoria, x.wielkosc ? x.wielkosc + ' ' + x.jednostka : '', zuzycie, x.naZapas ? 'tak' : '', p.przypomnij, p.sklep, p.link, p.ean, p.notatka];
 }
 

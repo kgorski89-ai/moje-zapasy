@@ -2,7 +2,7 @@
 import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena } from './dane.js';
 import { stan as sync, doWyslania, wstrzymaneZdjecia } from './synchronizacja.js';
 import { html, ik } from './html.js';
-import { adresCeneo, JEDNOSTKI, WERSJA } from './config.js';
+import { adresCeneo, JEDNOSTKI, OKRESY, okresSlownie, WERSJA } from './config.js';
 import { adresZdjecia } from './zdjecia.js';
 import { ustawienia as skaner, ostatniRaport } from './skaner.js';
 import { NAGLOWEK, PRZYKLAD, ulozImport } from './historia.js';
@@ -133,7 +133,7 @@ export function widokProduktu(id) {
     </div>`}
     <dl class="dane">
       ${wiersz('Starcza na', w.naIle && `ok. ${w.naIle} ${dniOdm(w.naIle)}, ${P.opisZrodla(w)}`)}
-      ${wiersz('Dawka', par.tryb === 'dawka' && `${liczba(par.dawka)} ${par.jednostkaDawki} dziennie`)}
+      ${wiersz('Dawka', par.tryb === 'dawka' && `${liczba(par.dawka)} ${par.jednostkaDawki} ${okresSlownie(par.okres)}`)}
       ${wiersz('Opakowanie', par.wielkosc && `${liczba(par.wielkosc)} ${par.jednostka}`)}
       ${wiersz('Przypomnienie', `${p.przypomnij} ${dniOdm(p.przypomnij)} przed końcem`)}
       ${wiersz('Kategoria', kategoria(p.kategoria).nazwa)}
@@ -155,12 +155,13 @@ export const poleZdjecia = adres => html`${adres ? html`<img src="${adres}" alt=
   <div><b>Zdjęcie</b><div class="zdjecie-akcje"><button type="button" class="pigulka" data-a="zrob-zdjecie">${adres ? 'Zrób nowe' : 'Zrób zdjęcie'}</button><button type="button" class="pigulka" data-a="z-galerii">Z galerii</button>${adres && html`<button type="button" class="pigulka" data-a="usun-zdjecie">Usuń</button>`}</div></div>`;
 
 const w0 = v => (v == null ? '' : liczba(v));
+const krokowe = (nazwa, wartosc, min) => html`<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button><input name="${nazwa}" inputmode="numeric" autocomplete="off" value="${wartosc}" data-min="${min}" aria-label="Ile opakowań"><button type="button" data-krok="1" aria-label="Więcej">+</button></div>`;
 
 export function widokFormularza(id) {
   const p = id ? produkt(id) : null;
   if (id && !p) return widokProduktu(id);
   const par = p ? parametry(p) : { tryb: 'czas', jednostka: 'g', jednostkaDawki: 'g', szacunekJedn: 'dni' };
-  const w = p ? prognoza(p) : null;
+  const tryb = p && par.tryb === 'czas' && !par.szacunek ? 'niewiem' : par.tryb;
   return html`${gora(p ? 'Edytuj produkt' : 'Nowy produkt', p ? `#/produkt/${id}` : '#/')}
   <form id="formularz" data-id="${id ?? ''}" novalidate>
     <div class="dwa kod"><label class="pole">Kod kreskowy (opcjonalnie)<input name="ean" inputmode="numeric" value="${p?.ean}" maxlength="13" autocomplete="off"></label>
@@ -173,23 +174,21 @@ export function widokFormularza(id) {
     <input type="file" id="plik-zdjecia" accept="image/*" hidden>
 
     <fieldset><legend>Na ile starcza</legend>
-      <div class="wybor">
-        <label><input type="radio" name="tryb" value="czas"${zaznacz(par.tryb === 'czas')}><span>Znam czas</span></label>
-        <label><input type="radio" name="tryb" value="dawka"${zaznacz(par.tryb === 'dawka')}><span>Znam dawkę</span></label>
-      </div>
+      <div class="wybor trzy">${[['czas', 'Znam czas'], ['dawka', 'Znam dawkę'], ['niewiem', 'Nie wiem']].map(([v, n]) => html`<label><input type="radio" name="tryb" value="${v}"${zaznacz(tryb === v)}><span>${n}</span></label>`)}</div>
+      <p class="podpowiedz tylko-niewiem">Policzę to sam. Gdy opakowanie się skończy, kliknij „Skończyło się”, a gdy kupisz następne – „Kupione”. Prognoza pojawi się po pierwszym zużytym opakowaniu.</p>
       <div class="dwa tylko-czas"><label class="pole">Zwykle starcza na<input name="szacunek" inputmode="decimal" autocomplete="off" value="${w0(par.szacunekIle)}"></label>
         <label class="pole">&nbsp;<select name="szacunekJedn" aria-label="Dni czy tygodnie">${opcje([{ id: 'dni', nazwa: 'dni' }, { id: 'tyg', nazwa: 'tygodni' }], par.szacunekJedn)}</select></label></div>
-      <p class="podpowiedz tylko-czas">Nie wiesz? Zostaw puste, policzę to z Twoich zakupów.</p>
       <div class="dwa"><label class="pole">Wielkość opakowania<input name="wielkosc" inputmode="decimal" autocomplete="off" value="${w0(par.wielkosc)}"></label>
         <label class="pole">&nbsp;<select name="jednostka" aria-label="Jednostka opakowania">${opcje(JEDNOSTKI, par.jednostka)}</select></label></div>
-      <div class="dwa tylko-dawka"><label class="pole">Zużycie dziennie<input name="dawka" inputmode="decimal" autocomplete="off" value="${w0(par.dawka)}"></label>
+      <div class="dwa tylko-dawka"><label class="pole">Zużycie<input name="dawka" inputmode="decimal" autocomplete="off" value="${w0(par.dawka)}"></label>
         <label class="pole">&nbsp;<select name="jednostkaDawki" aria-label="Jednostka dawki">${opcje(JEDNOSTKI, par.jednostkaDawki)}</select></label></div>
+      <div class="wybor trzy tylko-dawka" role="radiogroup" aria-label="Zużycie na jaki czas">${OKRESY.map(o => html`<label><input type="radio" name="okres" value="${o.id}"${zaznacz((par.okres ?? 'dzien') === o.id)}><span>${o.nazwa}</span></label>`)}</div>
       <p class="podpowiedz wynik" id="wynik-dawki"></p>
       ${p && html`<label class="pole ukryte" id="dawka-od">Nowa dawka od dnia<input type="date" name="dawkaOd" value="${dzis()}" min="${par.od}" max="${dzis()}"></label>
       <div class="ukryte" id="wielkosc-dotyczy"><p class="podpowiedz">Nowa wielkość dotyczy:</p><div class="wybor">
         <label><input type="radio" name="dotyczy" value="obecnego" checked><span>obecnego też</span></label>
         <label><input type="radio" name="dotyczy" value="nastepnych"><span>następnych</span></label></div></div>`}
-      <label class="przelacznik"><span>Zawsze używaj mojego szacunku<small>Prognoza nie uczy się z historii</small></span><input type="checkbox" role="switch" name="tylkoSzacunek"${zaznacz(par.tylkoSzacunek)}></label>
+      <label class="przelacznik" id="tylko-szacunek"><span>Zawsze używaj mojego szacunku<small>Prognoza nie uczy się z historii</small></span><input type="checkbox" role="switch" name="tylkoSzacunek"${zaznacz(par.tylkoSzacunek)}></label>
     </fieldset>
 
     <fieldset><legend>Zakupy</legend>
@@ -200,11 +199,14 @@ export function widokFormularza(id) {
     </fieldset>
 
     ${!p ? html`<fieldset><legend>Co masz teraz</legend>
+      <div class="pole">Ile opakowań kupiłeś ostatnio${krokowe('ile', 0, 0)}</div>
+      <div class="dwa rowne tylko-zakup"><label class="pole">Cena za opakowanie<input name="cena" placeholder="zł" inputmode="decimal" autocomplete="off"></label>
+        <label class="pole">Data zakupu<input type="date" name="kupione" value="${dzis()}" max="${dzis()}"></label></div>
       <label class="pole">Od kiedy używasz obecnego opakowania<input type="date" name="otwarteOd" max="${dzis()}"></label>
-      <p class="podpowiedz">Zostaw puste, jeśli nic nie jest otwarte. Wystarczy data w przybliżeniu.</p>
+      <p class="podpowiedz" id="info-otwarcia"></p>
+      <p class="podpowiedz wynik" id="wynik-startu" role="status"></p>
       <button type="button" class="guzik cichy" data-a="historia-nowego">Dodaj historię</button>
       <p class="podpowiedz" id="info-historii" role="status">Masz daty wcześniejszych zakupów? Prognoza od razu będzie dokładniejsza.</p>
-      <label class="pole tylko-zapas">Ile nieotwartych leży w zapasie<input name="zapas" inputmode="numeric" autocomplete="off" value="0"></label>
     </fieldset>` : ''}
 
     <label class="pole">Notatka<textarea name="notatka" rows="3" maxlength="1000">${p?.notatka}</textarea></label>
@@ -222,7 +224,7 @@ const oknoGora = t => html`<div class="okno-gora"><h2>${t}</h2><button class="ok
 export function oknoZakupu(p, z) {
   const w = prognoza(p), staryTrwa = !w.naZapas && (z ? !z.hist : w.otwarteOd && w.koniec !== null && w.dni > 0);
   return html`<form method="dialog" novalidate>${oknoGora(z ? 'Popraw zakup' : `Kupione: ${p.nazwa}`)}
-    <div class="pole">Ile opakowań<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button><input name="ile" inputmode="numeric" value="${z?.ile ?? 1}" aria-label="Ile opakowań"><button type="button" data-krok="1" aria-label="Więcej">+</button></div></div>
+    <div class="pole">Ile opakowań${krokowe('ile', z?.ile ?? 1, 1)}</div>
     <div class="dwa rowne"><label class="pole">Cena za opakowanie<input name="cena" placeholder="zł" inputmode="decimal" autocomplete="off" value="${w0(z?.cena)}"></label>
     <label class="pole">Data<input type="date" name="data" value="${z?.data ?? dzis()}" max="${dzis()}" required></label></div>
     <label class="pole">Sklep<input name="sklep" value="${z ? z.sklep : p.sklep}" maxlength="80" autocomplete="off"></label>
@@ -240,7 +242,7 @@ export const oknoDaty = (tytul, { opis = '', data: d = dzis(), min = '', guzik =
   ${usun ? html`<button class="tekstowy grozny" value="usun" formnovalidate>Usuń ten wpis</button>` : ''}</form>`;
 
 export const oknoZapasu = (p, ile, usun) => html`<form method="dialog" novalidate>${oknoGora('Popraw zapas')}
-  <div class="pole">Ile nieotwartych opakowań masz teraz<div class="licz"><button type="button" data-krok="-1" aria-label="Mniej">−</button><input name="zapas" inputmode="numeric" value="${ile}" data-min="0" aria-label="Ile opakowań"><button type="button" data-krok="1" aria-label="Więcej">+</button></div></div>
+  <div class="pole">Ile nieotwartych opakowań masz teraz${krokowe('zapas', ile, 0)}</div>
   <button class="guzik szeroki" value="tak">Zapisz</button>
   ${usun ? html`<button class="tekstowy grozny" value="usun" formnovalidate>Usuń ten wpis</button>` : ''}</form>`;
 

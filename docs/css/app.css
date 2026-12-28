@@ -125,6 +125,8 @@ fieldset .pole input, fieldset .pole select { background: var(--tlo); }
 .dwa.rowne { grid-template-columns: 1fr 1fr; }
 .dwa > .guzik { margin-bottom: 14px; min-height: 50px; }
 .wybor { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--pole2); border-radius: 14px; margin: 6px 0 14px; }
+.wybor.trzy { grid-template-columns: repeat(3, auto); font-size: 15px; }
+.pole + .wybor.trzy, .dwa + .wybor.trzy { margin-top: 0; }
 .wybor input { position: absolute; opacity: 0; pointer-events: none; }
 .wybor span { display: grid; place-items: center; min-height: 44px; border-radius: 11px; font-weight: 600; cursor: pointer; }
 .wybor :checked + span { background: var(--pole); box-shadow: 0 1px 3px rgb(0 0 0 / .18); }

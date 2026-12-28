@@ -29,6 +29,58 @@ export default async function testy() {
   const odk = znajdz('Odkamieniacz'); let p = D.prognoza(odk);
   ok('scenariusz 3', [p.naIle, p.cykli, p.zrodlo, p.koniec], [60, 2, 'historia', '2027-01-28']);
 
+  // ── Zakup i historia naraz: ten sam dzień się nie dubluje, a poprzedni cykl się zamyka
+  await nowy({ nazwa: 'Filtr', szacunek: '90', ile: '2', cena: '20', kupione: '2026-11-29' });
+  await klik('[data-a=historia-nowego]'); daty('2026-08-01', '2026-09-29', '2026-11-29'); await klik('#okno button[value=tak]');
+  ok('podgląd uwzględnia historię', q('#wynik-startu').textContent, 'Razem starczy do 29 marca.');
+  await zapisz(); const fil = znajdz('Filtr'); p = D.prognoza(fil);
+  ok('zakup z historią', [D.zdarzenia(fil.id).map(x => [x.data, x.ile, x.cena]), p.naIle, p.cykli], [[['2026-11-29', 2, 20], ['2026-09-29', 1, null], ['2026-08-01', 1, null]].map(([a, b, c]) => (c === null ? [a, b, undefined] : [a, b, c])), 60, 2]);
+  D.zapisz(...[fil, ...D.zdarzenia(fil.id)].map(r => ({ ...r, usun: 1 })));
+
+  // ── Kofeina: 2 tabletki tygodniowo, kupione 3 opakowania
+  await nowy({ nazwa: 'Kofeina', tryb: 'dawka', wielkosc: '100', jednostka: 'tabletki' });
+  const fk = q('#formularz');
+  ok('dawka od razu w tabletkach', fk.elements.jednostkaDawki.value, 'tabletki');
+  ok('cena i data dopiero po wpisaniu liczby', q('.tylko-zakup').hidden, true);
+  wpisz(fk, { dawka: '2' }); ok('domyślnie dziennie', q('#wynik-dawki').textContent, 'Opakowanie starczy na 50 dni.');
+  wpisz(fk, { okres: 'tydzien' }); ok('tygodniowo', q('#wynik-dawki').textContent, 'Opakowanie starczy na 350 dni.');
+  const plus = q('#formularz [data-krok="1"]'); for (let i = 0; i < 3; i++) plus.click(); await cz(30);
+  ok('3 opakowania', [fk.elements.ile.value, q('.tylko-zakup').hidden, fk.elements.kupione.value, q('#wynik-startu').textContent], ['3', false, '2026-12-28', 'Razem starczy do 12 listopada 2029.']);
+  wpisz(fk, { cena: '19,99', kupione: '' }); await zapisz(); ok('bez daty zakupu nie zapisze', q('#blad-formularza').textContent, 'Wpisz datę zakupu, najpóźniej dzisiejszą.');
+  wpisz(fk, { kupione: '2026-12-20', otwarteOd: '2026-12-22' }); await zapisz();
+  const kof = znajdz('Kofeina'); p = D.prognoza(kof);
+  ok('zakup zapisany', D.zdarzenia(kof.id).map(x => [x.rodzaj, x.data, x.ile, x.cena]), [['otwarte', '2026-12-22', undefined, undefined], ['zakup', '2026-12-20', 3, 19.99]]);
+  ok('prognoza kofeiny', [p.otwarteOd, p.koniec, p.nauka.length], ['2026-12-22', '2029-11-06', 0]);
+  await idz(`#/produkt/${kof.id}`); ok('opis dawki', qa('.dane dd')[1].textContent, '2 tabletki tygodniowo');
+  await idz(`#/edytuj/${kof.id}`); ok('edycja pamięta okres', [q('#formularz').elements.okres.value, q('#dawka-od').hidden, q('#formularz').elements.ile], ['tydzien', true, undefined]);
+  wpisz(q('#formularz'), { okres: 'dzien' }); ok('zmiana okresu to zmiana dawki', q('#dawka-od').hidden, false);
+  wpisz(q('#formularz'), { okres: 'tydzien' }); await zapisz(); ok('zapis bez zmian nie dodaje parametrów', D.produkt(kof.id).parametry.length, 1);
+
+  // ── Kawa: znam wielkość i datę zakupu, ale nie wiem, ile zużywam
+  await nowy({ nazwa: 'Kawa', tryb: 'niewiem', wielkosc: '1', jednostka: 'kg', ile: '1', cena: '89', kupione: '2026-12-20' });
+  ok('„Nie wiem” chowa pytania o czas i dawkę', ['.tylko-czas', '.tylko-dawka', '#tylko-szacunek', '.tylko-niewiem'].map(x => q(x).hidden), [true, true, true, false]);
+  wpisz(q('#formularz'), { ile: '2' }); ok('dwie paczki bez zapasu: jak klikać', q('#wynik-startu').textContent.startsWith('„Skończyło się” kliknij dopiero po ostatnim z 2 opakowań.'), true);
+  wpisz(q('#formularz'), { ile: '1' }); await zapisz();
+  const kaw = znajdz('Kawa'); p = D.prognoza(kaw);
+  ok('kawa zapisana bez zgadywania', [kaw.parametry[0].tryb, kaw.parametry[0].szacunek, kaw.parametry[0].wielkosc, p.status, p.otwarteOd], ['czas', null, 1, 'nieznany', '2026-12-20']);
+  ok('opis na liście', karta('Kawa').querySelector('small:not(.licznik small)').textContent, 'Otwarte 20 grudnia, nie wiem jeszcze, na ile starczy');
+  await idz(`#/edytuj/${kaw.id}`); ok('edycja pamięta „Nie wiem”', q('#formularz').elements.tryb.value, 'niewiem'); await zapisz(); ok('kawa: zapis bez zmian', D.produkt(kaw.id).parametry.length, 1);
+  await dzien('2027-01-19'); await idz(`#/produkt/${kaw.id}`); await klik('[data-a=koniec]', 150); if (q('#okno').open) await klik('#okno button[value=tak]', 150);
+  await dzien('2027-01-21'); await klik(karta('Kawa').querySelector('.glowny'), 1000); p = D.prognoza(kaw);
+  ok('po pierwszym opakowaniu jest prognoza', [p.naIle, p.zrodlo, p.cykli, p.koniec], [30, 'historia', 1, '2027-02-20']);
+  await dzien('2026-12-28');
+
+  // ── Na zapas: 3 kupione, jedno otwarte
+  await nowy({ nazwa: 'Karma', szacunek: '48', naZapas: true, ile: '3', otwarteOd: '2026-12-28' });
+  ok('podgląd zapasu', q('#wynik-startu').textContent, 'W zapasie: 2. Razem starczy do 21 maja.'); await zapisz();
+  const kar = znajdz('Karma'); p = D.prognoza(kar); ok('2 w zapasie', [p.zapas, p.otwarteOd, p.prosba], [2, '2026-12-28', null]);
+  await nowy({ nazwa: 'Karma 2', szacunek: '48', naZapas: true, ile: '2' }); await zapisz();
+  const ka2 = znajdz('Karma 2'); p = D.prognoza(ka2); ok('nic nieotwarte', [p.zapas, p.otwarteOd], [2, null]);
+  // Produkt sprzed wersji 0.3.2 nie ma pola „okres”: zapis bez zmian nie może udawać zmiany dawki.
+  const stary = { ...kof, id: 'stary', nazwa: 'Omega', dodano: '2026-12-01', parametry: [{ ...kof.parametry[0], okres: undefined }] }; D.zapisz(stary);
+  await idz('#/edytuj/stary'); ok('stary produkt: dziennie', q('#formularz').elements.okres.value, 'dzien'); await zapisz(); ok('stary produkt bez nowych parametrów', D.produkt('stary').parametry.length, 1);
+  D.zapisz(...[kof, kaw, kar, ka2, stary].flatMap(x => [D.produkt(x.id), ...D.zdarzenia(x.id)]).map(r => ({ ...r, usun: 1 })));
+
   // ── W karcie produktu
   await idz(`#/produkt/${odk.id}`);
   ok('opis prognozy', q('.dane dd').textContent, 'ok. 60 dni, na podstawie 2 ostatnich cykli');

@@ -9,14 +9,15 @@
  *
  * Zdarzenia: { rodzaj, data, utw, ... }
  *   zakup   { ile, stareKoniec, hist }  stareKoniec – „stare już się skończyło”; hist – sama data z historii (cykl = odstęp do następnego zakupu)
- *   otwarte { potwierdza }              potwierdza – odpowiedź na pytanie „Otworzyłeś nowe opakowanie?”
+ *   otwarte { potwierdza, obecne }      potwierdza – odpowiedź na pytanie „Otworzyłeś nowe opakowanie?”; obecne – „od kiedy używasz” przy dodawaniu produktu
  *   koniec  {}                          „Skończyło się”
  *   trwa    {}                          „Jeszcze nie” – stare opakowanie nadal starcza
  *   stan    { zapas }                   ręczna poprawka liczby opakowań w zapasie
  *   cykl    { od }                      zakończony cykl z historii (data = koniec)
  *
  * Parametry produktu mają daty, od których obowiązują: parametry: [{ od, tryb, ... }]
- *   tryb 'czas' | 'dawka', szacunek (dni), wielkosc, jednostka, dawka, jednostkaDawki, naZapas, tylkoSzacunek
+ *   tryb 'czas' | 'dawka', szacunek (dni), wielkosc, jednostka, dawka, jednostkaDawki, okres, naZapas, tylkoSzacunek
+ *   okres: na jaki czas jest dawka – brak = dzień, 'tydzien', 'miesiac'
  */
 var Prognoza = (function () {
   'use strict';
@@ -26,6 +27,7 @@ var Prognoza = (function () {
   var ILE_CYKLI = 5;      // z tylu ostatnich cykli liczymy średnią
   var DOPYTAJ_ZA = 3;     // po „Jeszcze nie” pytamy znowu za tyle dni
   var MIARY = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000], 'szt.': ['szt.', 1], tabletki: ['tabletki', 1], porcje: ['porcje', 1] };
+  var OKRESY = { tydzien: 7, miesiac: 365 / 12 };
 
   // ───────── Daty jako tekst RRRR-MM-DD, liczone w UTC, więc zmiana czasu niczego nie przesuwa ─────────
 
@@ -40,6 +42,9 @@ var Prognoza = (function () {
     var m = MIARY[jednostka];
     return ile > 0 && m ? { typ: m[0], ile: ile * m[1] } : null;
   }
+
+  // Dawka w przeliczeniu na jeden dzień: 2 tabletki tygodniowo to 2/7 tabletki dziennie.
+  function dzienna(x) { return bazowa(x.dawka / (OKRESY[x.okres] || 1), x.jednostkaDawki); }
 
   // ───────── Parametry obowiązujące w danym dniu ─────────
 
@@ -56,7 +61,7 @@ var Prognoza = (function () {
     return null;
   }
   function opakowanie(lista, d) { return wartosc(lista, d, function (x) { return bazowa(x.wielkosc, x.jednostka); }); }
-  function dawka(lista, d) { return wartosc(lista, d, function (x) { return bazowa(x.dawka, x.jednostkaDawki); }); }
+  function dawka(lista, d) { return wartosc(lista, d, dzienna); }
 
   // Odcinki czasu o stałej dawce: [[od, dni | null, dawka], ...]
   function odcinki(lista, od, doDnia) {
@@ -273,6 +278,7 @@ var Prognoza = (function () {
         if (otw && otw.auto && (z.potwierdza || otw.od === d || minelaNajwyzej(1 / 2, d))) { potwierdz(d); return; }
         if (otw && otw.od === d) return;
         if (otw && otw.hist && (!kolejka.length || minelaNajwyzej(1 / 2, d))) { poprawOtwarcie(d); return; }
+        if (otw && !otw.hist && z.obecne) { poprawOtwarcie(d); return; }
         if (otw) zamknij(d);
         otworz(d, kolejka.length ? kolejka.shift() : 1);
       },
@@ -367,5 +373,5 @@ var Prognoza = (function () {
     return w.zrodlo === 'dawka' ? 'z dawki' : w.zrodlo === 'szacunek' ? 'z Twojego szacunku' : '';
   }
 
-  return { policz: policz, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, MIARY: MIARY, WKROTCE: WKROTCE };
+  return { policz: policz, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
 })();

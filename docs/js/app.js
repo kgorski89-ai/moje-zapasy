@@ -73,11 +73,16 @@ okno.addEventListener('click', e => {
   if (e.target.closest('[data-dodaj-date]')) { const d = $('#daty'); d.insertAdjacentHTML('beforeend', W.wierszHistorii().__html); d.lastElementChild.querySelector('input').focus(); return; }
   const usun = e.target.closest('[data-usun-date]');
   if (usun) return usun.closest('.para-dat').remove();
+  zmienOKrok(e);
+});
+/** Przyciski − i + obok liczby. */
+function zmienOKrok(e) {
   const k = e.target.closest('[data-krok]');
   if (!k) return;
   const i = k.parentElement.querySelector('input');
   i.value = Math.min(99, Math.max(+(i.dataset.min ?? 1), (parseInt(i.value, 10) || 0) + +k.dataset.krok));
-});
+  i.dispatchEvent(new Event('input', { bubbles: true }));
+}
 okno.addEventListener('change', e => { if (e.target.name === 'tryb') e.target.form.dataset.tryb = e.target.value; });
 okno.addEventListener('submit', e => {
   if (e.submitter?.value !== 'tak') return;
@@ -93,6 +98,7 @@ okno.addEventListener('submit', e => {
 
 const naLiczbe = t => { const n = parseFloat(String(t ?? '').replace(/\s/g, '').replace(',', '.')); return Number.isFinite(n) && n > 0 ? n : null; };
 const naCalkowita = (t, min, max, domyslnie) => { const n = parseInt(t, 10); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : domyslnie; };
+const naKwote = t => { const n = naLiczbe(t); return n && Math.round(n * 100) / 100; };
 const tekst = t => String(t ?? '').trim();
 
 // ───────── Zdarzenia produktu ─────────
@@ -114,7 +120,7 @@ function kup(p, dane = {}, opoznij) {
 }
 
 const zFormularzaZakupu = f => ({
-  ile: naCalkowita(f.ile, 1, 99, 1), cena: naLiczbe(f.cena) && Math.round(naLiczbe(f.cena) * 100) / 100, data: f.data, sklep: tekst(f.sklep), stareKoniec: f.stareKoniec === 'on',
+  ile: naCalkowita(f.ile, 1, 99, 1), cena: naKwote(f.cena), data: f.data, sklep: tekst(f.sklep), stareKoniec: f.stareKoniec === 'on',
 });
 
 async function kupSzczegolowo(p) {
@@ -200,6 +206,7 @@ async function historiaNowego(formularz) {
   daty.wiersze = daty.wiersze.filter(w => w.od);
   formularz.historia = daty;
   $('#info-historii').textContent = `Wpisane z historii: ${daty.wiersze.length}. Zapiszą się razem z produktem.`;
+  dopasujFormularz();
 }
 
 const pustyImport = () => ({ tekst: '', grupy: null, bledy: [], uwagi: [] });
@@ -246,25 +253,58 @@ function zmianaImportu(pole) {
 const dni = f => { const n = naLiczbe(f.szacunek); return n && n * (f.szacunekJedn === 'tyg' ? 7 : 1); };
 
 function parametryZFormularza(f) {
+  // „Nie wiem” to tryb czasu bez szacunku: prognoza powstaje dopiero z historii.
+  const wiem = f.tryb !== 'niewiem';
   return {
-    tryb: f.tryb, szacunek: dni(f), szacunekIle: naLiczbe(f.szacunek), szacunekJedn: f.szacunekJedn, wielkosc: naLiczbe(f.wielkosc), jednostka: f.jednostka,
-    dawka: naLiczbe(f.dawka), jednostkaDawki: f.jednostkaDawki, naZapas: f.naZapas === 'on', tylkoSzacunek: f.tylkoSzacunek === 'on',
+    tryb: wiem ? f.tryb : 'czas', szacunek: wiem ? dni(f) : null, szacunekIle: wiem ? naLiczbe(f.szacunek) : null, szacunekJedn: f.szacunekJedn, wielkosc: naLiczbe(f.wielkosc), jednostka: f.jednostka,
+    dawka: naLiczbe(f.dawka), jednostkaDawki: f.jednostkaDawki, okres: f.okres === 'dzien' ? null : f.okres, naZapas: f.naZapas === 'on', tylkoSzacunek: wiem && f.tylkoSzacunek === 'on',
   };
+}
+
+/** Opakowanie w tabletkach oznacza dawkę w tabletkach. Pary jak kg i g zostają bez zmian. */
+function dopasujJednostkeDawki(form) {
+  const { jednostka, jednostkaDawki } = form.elements;
+  if (P.MIARY[jednostka.value][0] !== P.MIARY[jednostkaDawki.value][0]) jednostkaDawki.value = jednostka.value;
 }
 
 function dopasujFormularz() {
   const form = $('#formularz'), f = Object.fromEntries(new FormData(form)), dawka = f.tryb === 'dawka';
-  form.querySelectorAll('.tylko-czas').forEach(e => { e.hidden = dawka; });
+  form.querySelectorAll('.tylko-czas').forEach(e => { e.hidden = f.tryb !== 'czas'; });
+  form.querySelectorAll('.tylko-niewiem').forEach(e => { e.hidden = f.tryb !== 'niewiem'; });
+  $('#tylko-szacunek').hidden = f.tryb === 'niewiem';
   form.querySelectorAll('.tylko-dawka').forEach(e => { e.hidden = !dawka; });
-  form.querySelectorAll('.tylko-zapas').forEach(e => { e.hidden = f.naZapas !== 'on'; });
-  const a = P.bazowa(naLiczbe(f.wielkosc), f.jednostka), b = P.bazowa(naLiczbe(f.dawka), f.jednostkaDawki), n = a && b && a.typ === b.typ ? Math.max(1, Math.floor(a.ile / b.ile + 1e-6)) : 0;
+  const teraz = parametryZFormularza(f), a = P.bazowa(teraz.wielkosc, teraz.jednostka), b = P.dzienna(teraz), n = a && b && a.typ === b.typ ? Math.max(1, Math.floor(a.ile / b.ile + 1e-6)) : 0;
   $('#wynik-dawki').textContent = !dawka ? '' : a && b && a.typ !== b.typ ? 'Opakowanie i dawka muszą być w tej samej mierze, np. kg i g.' : n ? `Opakowanie starczy na ${n} ${n === 1 ? 'dzień' : 'dni'}.` : '';
   const p = produkt(form.dataset.id);
   if (p) {
-    const s = parametry(p), n2 = parametryZFormularza(f);
-    $('#dawka-od').hidden = !(dawka && s.tryb === 'dawka' && s.dawka && n2.dawka && (n2.dawka !== s.dawka || n2.jednostkaDawki !== s.jednostkaDawki));
+    const s = parametry(p), n2 = teraz;
+    $('#dawka-od').hidden = !(dawka && s.tryb === 'dawka' && s.dawka && n2.dawka && (n2.dawka !== s.dawka || n2.jednostkaDawki !== s.jednostkaDawki || n2.okres !== (s.okres ?? null)));
     $('#wielkosc-dotyczy').hidden = !(prognoza(p).otwarteOd && s.wielkosc && n2.wielkosc && (n2.wielkosc !== s.wielkosc || n2.jednostka !== s.jednostka));
+    return;
   }
+  const kupione = naCalkowita(f.ile, 0, 99, 0) > 0, naZapas = teraz.naZapas;
+  form.querySelectorAll('.tylko-zakup').forEach(e => { e.hidden = !kupione; });
+  $('#info-otwarcia').textContent = kupione && !naZapas ? 'Zostaw puste, jeśli używasz od dnia zakupu.' : 'Zostaw puste, jeśli nic nie jest otwarte. Wystarczy data w przybliżeniu.';
+  const start = startowe(form, f, { id: '', parametry: [{ od: '', ...teraz }] }), w = start.length ? P.policz({ przypomnij: naCalkowita(f.przypomnij, 0, 365, 7), parametry: [{ od: '', ...teraz }] }, start, dzis()) : null;
+  const paczek = naCalkowita(f.ile, 0, 99, 0);
+  $('#wynik-startu').textContent = !w ? '' : !w.koniec && !naZapas && paczek > 1 ? `„Skończyło się” kliknij dopiero po ostatnim z ${paczek} opakowań. Chcesz liczyć każde osobno? Włącz „Kupuję na zapas”.` : [w.naZapas && `W zapasie: ${w.zapas}.`, w.koniec && (w.dni > 0 ? `Razem starczy do ${W.data(w.koniec)}.` : `Według tego skończyło się ${W.data(w.koniec)}.`)].filter(Boolean).join(' ');
+}
+
+/** Zakup, otwarte opakowanie i historia wpisane przy dodawaniu produktu. */
+function startowe(form, f, p) {
+  const wpisy = [], utw = Date.now(), ile = naCalkowita(f.ile, 0, 99, 0), przeszle = d => d && d <= dzis();
+  const dodaj = (rodzaj, data, reszta) => wpisy.push({ ...noweZdarzenie(p.id, rodzaj, data, reszta), utw: utw + wpisy.length });
+  const zakup = ile && przeszle(f.kupione) ? f.kupione : null, otwarte = przeszle(f.otwarteOd) ? f.otwarteOd : null;
+  const zHistorii = form.historia ? wpisyZHistorii(p.id, form.historia).wpisy : [];
+  if (zakup) {
+    // Gdy są też daty wcześniejszych zakupów, ten jest po prostu ostatnim z nich i zamyka poprzedni cykl.
+    const hist = zHistorii.some(z => z.rodzaj === 'zakup') && !(otwarte && otwarte < zakup);
+    dodaj('zakup', zakup, { ile, cena: naKwote(f.cena), sklep: tekst(f.sklep), ...(hist && { hist }) });
+  }
+  if (otwarte) dodaj('otwarte', otwarte, { obecne: true });
+  // Dane z tego formularza są pewniejsze niż to samo wpisane w historii.
+  wpisy.push(...zHistorii.filter(z => !(z.rodzaj === 'otwarte' && otwarte) && !(z.rodzaj === 'zakup' && z.data === zakup)));
+  return wpisy;
 }
 
 function bladKodu(kod) {
@@ -311,7 +351,7 @@ async function przyjmijKod(form, kod) {
   if (!znalezione) { info.textContent = 'Tego kodu nie ma w otwartych bazach. Wpisz nazwę ręcznie.'; if (!nazwa.value) nazwa.focus(); return; }
   const wolna = !tekst(nazwa.value) || nazwa.value === form.dataset.nazwaZBazy;
   if (wolna) { nazwa.value = znalezione.nazwa; form.dataset.nazwaZBazy = znalezione.nazwa; }
-  if (znalezione.wielkosc && !wielkosc.value) { wielkosc.value = String(znalezione.wielkosc.ile).replace('.', ','); jednostka.value = znalezione.wielkosc.jednostka; }
+  if (znalezione.wielkosc && !wielkosc.value) { wielkosc.value = String(znalezione.wielkosc.ile).replace('.', ','); jednostka.value = znalezione.wielkosc.jednostka; dopasujJednostkeDawki(form); }
   info.textContent = wolna ? `Nazwa z bazy ${znalezione.baza}. Popraw ją, jeśli trzeba.` : `W bazie ${znalezione.baza}: „${znalezione.nazwa}”. Zostawiam Twoją nazwę.`;
   dopasujFormularz();
 }
@@ -376,9 +416,9 @@ function zapiszFormularz(form) {
   const stop = (nazwa, t) => { $('#blad-formularza').textContent = t; form.elements[nazwa].focus(); form.elements[nazwa].scrollIntoView({ block: 'center' }); };
   if (!tekst(f.nazwa)) return stop('nazwa', 'Wpisz nazwę produktu.');
   if (nowe.tryb === 'dawka') {
-    const a = P.bazowa(nowe.wielkosc, nowe.jednostka), b = P.bazowa(nowe.dawka, nowe.jednostkaDawki);
+    const a = P.bazowa(nowe.wielkosc, nowe.jednostka), b = P.dzienna(nowe);
     if (!a) return stop('wielkosc', 'Wpisz wielkość opakowania.');
-    if (!b) return stop('dawka', 'Wpisz dzienne zużycie.');
+    if (!b) return stop('dawka', 'Wpisz zużycie.');
     if (a.typ !== b.typ) return stop('jednostkaDawki', 'Opakowanie i dawka muszą być w tej samej mierze, np. kg i g.');
   }
   const kod = f.ean.replace(/\D/g, '');
@@ -394,16 +434,8 @@ function zapiszFormularz(form) {
     return wroc(`#/produkt/${p.id}`);
   }
   const nowy = { id: noweId(), typ: 'produkt', dodano: dzis(), ...wspolne, parametry: [{ od: '', ...nowe }] };
-  const start = [];
-  if (f.otwarteOd && f.otwarteOd <= dzis()) start.push(noweZdarzenie(nowy.id, 'otwarte', f.otwarteOd));
-  const zapas = nowe.naZapas ? naCalkowita(f.zapas, 0, 99, 0) : 0;
-  if (zapas) start.push({ ...noweZdarzenie(nowy.id, 'stan', dzis(), { zapas }), utw: Date.now() + 1 });
-  if (form.historia) {
-    // Otwarcie z tego formularza jest pewniejsze niż to samo opakowanie wpisane w historii.
-    const { wpisy } = wpisyZHistorii(nowy.id, form.historia);
-    start.push(...wpisy.filter(z => z.rodzaj !== 'otwarte' || !f.otwarteOd));
-  }
-  zapisz(nowy, ...start, ...rekordZdjecia(form, nowy.id));
+  if (naCalkowita(f.ile, 0, 99, 0) && !(f.kupione && f.kupione <= dzis())) return stop('kupione', 'Wpisz datę zakupu, najpóźniej dzisiejszą.');
+  zapisz(nowy, ...startowe(form, f, nowy), ...rekordZdjecia(form, nowy.id));
   navigator.storage?.persist?.();
   powiedz(`Dodano: ${nowy.nazwa}.`, { n: 'Dodaj następny', fn: () => idz('#/nowy') });
   location.replace('#/');
@@ -443,7 +475,7 @@ const zapiszKategorie = lista => zapisz({ ...(S.rek.get('kategorie') ?? { id: 'k
 
 ekran.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
-  if (!b) return;
+  if (!b) return zmienOKrok(e);
   const { a, id } = b.dataset;
   if (akcjeImportu[a]) return akcjeImportu[a]();
   if (akcjeFormularza[a]) return akcjeFormularza[a]($('#formularz'));
@@ -467,6 +499,7 @@ ekran.addEventListener('input', e => {
   if (!e.target.closest('#formularz')) return;
   $('#blad-formularza').textContent = '';
   if (e.target.name === 'ean') wpisanoKod(e.target);
+  if (e.target.name === 'jednostka') dopasujJednostkeDawki(e.target.form);
   dopasujFormularz();
 });
 

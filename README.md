@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon, która liczy, kiedy skończy się karma, kreatyna czy filtr do ekspresu, i pokazuje, co kupić.
 
-Wersja 0.3.1 (etap 3). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
+Wersja 0.3.2 (etap 3). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/moje-zapasy/> (zadziała po kroku 1)
 - Dane: Twój Arkusz Google i pamięć telefonu
@@ -63,6 +63,20 @@ W Chrome na telefonie otwórz aplikację, potem **⋮ → Dodaj do ekranu głów
 - **Cofnij** – pojawia się na dole po każdej zmianie. Każdy wpis możesz też poprawić w historii produktu.
 
 Wszystko działa bez internetu. Zmiany czekają w telefonie i wysyłają się same, gdy wróci zasięg.
+
+## Dodawanie produktu
+
+**Na ile starcza** – wybierz jedno z trzech:
+
+- **Znam czas** – na przykład „8 tygodni”.
+- **Znam dawkę** – wielkość opakowania i zużycie: dziennie, tygodniowo albo miesięcznie. Przykład: 100 tabletek, 2 tabletki tygodniowo.
+- **Nie wiem** – na przykład kawa. Produkt trafia do „Bez prognozy”. Gdy opakowanie się skończy, kliknij „Skończyło się”. Od tej pory aplikacja sama liczy, na ile starcza.
+
+**Co masz teraz** – wpisz, ile opakowań kupiłeś ostatnio, kiedy i za ile. Jeśli używasz opakowania od innego dnia niż dzień zakupu, podaj też tę datę. Pod spodem od razu widać, do kiedy starczy.
+
+Przy produkcie, który już jest na liście, kolejne zakupy wpisujesz strzałką obok **Kupione**.
+
+Gdy kupujesz kilka opakowań produktu, którego zużycia nie znasz, włącz **Kupuję na zapas**. Wtedy każde opakowanie liczy się osobno. Bez tego „Skończyło się” oznacza, że skończyły się wszystkie.
 
 ## Skaner kodów
 
@@ -171,6 +185,15 @@ Zrób to, gdy zgubisz telefon albo ktoś zobaczy maila z linkiem.
 - `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.3.2 – 28.12.2026
+
+- Nowy produkt: liczba kupionych opakowań, cena i data zakupu, z podglądem, do kiedy starczą.
+- Zużycie dziennie, tygodniowo albo miesięcznie.
+- Opcja „Nie wiem”, gdy nie znasz ani czasu, ani dawki.
+- Opakowanie w tabletkach od razu ustawia dawkę w tabletkach.
+- Zniknęło pole „Ile nieotwartych leży w zapasie”. Zapas wynika teraz z liczby kupionych opakowań, a poprawisz go przyciskiem „Popraw zapas”.
+- Do wklejenia: `google/Kod.gs`. Bez tego kolumna „Zużycie” w Arkuszu pokaże „dziennie” także przy dawce tygodniowej. Prognoza w aplikacji jest poprawna i bez tego.
 
 ### 0.3.1 – 28.12.2026
 

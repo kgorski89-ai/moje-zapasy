@@ -150,5 +150,23 @@ export default function testy() {
   s = P.policz(czas(56), [h('2026-10-01'), z('zakup', '2026-11-20')], '2026-11-20');
   ok('8. prawdziwy wcześniejszy zakup po historii', [s.otwarteOd, s.zapas, s.nauka.length], ['2026-10-01', 1, 0]);
 
+  // ── Zużycie na tydzień i miesiąc
+  const tabl = (dawka, okres, reszta) => ({ przypomnij: 7, parametry: [{ od: '', tryb: 'dawka', wielkosc: 100, jednostka: 'tabletki', dawka, jednostkaDawki: 'tabletki', okres, ...reszta }] });
+  s = P.policz(tabl(2, 'tydzien'), [z('zakup', '2026-12-28')], '2026-12-28');
+  ok('9. kofeina: 100 tabletek po 2 tygodniowo to 350 dni', [s.naIle, s.koniec, P.opisZrodla(s)], [350, '2027-12-13', 'z dawki']);
+  ok('9. 2 opakowania kofeiny', P.policz(tabl(2, 'tydzien'), [z('zakup', '2026-12-28', { ile: 2 })], '2026-12-28').dni, 700);
+  ok('9. 12 tabletek po 1 miesięcznie to rok', P.policz(tabl(1, 'miesiac', { wielkosc: 12 }), [z('zakup', '2026-12-28')], '2026-12-28').naIle, 365);
+  ok('9. bez okresu nadal dziennie', P.policz(tabl(2), [z('zakup', '2026-12-28')], '2026-12-28').naIle, 50);
+  const zmOkres = tabl(1); zmOkres.parametry.push({ ...zmOkres.parametry[0], od: '2026-12-11', dawka: 2, okres: 'tydzien' });
+  ok('9. z 1 dziennie na 2 tygodniowo w trakcie: 10 dni + 90 tabletek', P.policz(zmOkres, [z('zakup', '2026-12-01')], '2026-12-28').naIle === 350 && P.policz(zmOkres, [z('zakup', '2026-12-01')], '2026-12-28').koniec, P.dodaj('2026-12-01', 10 + 315));
+
+  // ── „Od kiedy używasz” po zakupie, wpisane przy dodawaniu produktu
+  s = P.policz(czas(30), [z('zakup', '2026-12-01', { ile: 3 }), z('otwarte', '2026-12-10', { obecne: true })], '2026-12-28');
+  ok('10. zaczęte 9 dni po zakupie: nie jest to cykl, zostają 3', [s.nauka.length, s.otwarteOd, s.koniec], [0, '2026-12-10', '2027-03-10']);
+  s = P.policz(czas(30), [z('zakup', '2026-10-01', { ile: 3 }), z('otwarte', '2026-12-01', { obecne: true })], '2026-12-28');
+  ok('10. kupione 3 dwa miesiące temu, używam ostatniego', [s.nauka.length, s.koniec], [0, '2026-12-31']);
+  s = P.policz(czas(30), [z('zakup', '2026-12-28', { ile: 3 }), z('otwarte', '2026-12-10', { obecne: true })], '2026-12-28');
+  ok('10. nowe czekają, aż skończy się stare', [s.otwarteOd, s.zapas, s.koniec], ['2026-12-10', 3, '2027-04-09']);
+
   return w;
 }
