@@ -4,7 +4,7 @@ import {
 import * as Y from './synchronizacja.js';
 import * as W from './widoki.js';
 import { wstaw } from './html.js';
-import { skanuj, zamknijSkaner, przygotujCzytnik, zapiszUstawieniaSkanera } from './skaner.js';
+import { skanuj, zamknijSkaner, przygotujCzytnik, zapiszUstawieniaSkanera, ostatniRaport } from './skaner.js';
 import { znajdzNazwe } from './bazy.js';
 import { zmniejsz, idZdjecia } from './zdjecia.js';
 import { bladHistorii, wpisyZHistorii, promptDlaClaude, czytajTekst, ustawCel, ulozImport } from './historia.js';
@@ -206,11 +206,13 @@ const pustyImport = () => ({ tekst: '', grupy: null, bledy: [], uwagi: [] });
 let imp = pustyImport();
 const rysujImport = () => wstaw($('#import'), W.podgladImportu(imp));
 
+async function kopiujDlaClaude(tekst) {
+  try { await navigator.clipboard.writeText(tekst); powiedz('Skopiowane. Wklej w rozmowie z Claude\'em.'); } catch { await otworz(W.oknoKopiowania(tekst)); }
+}
+
 const akcjeImportu = {
-  'kopiuj-prompt': async () => {
-    const prompt = promptDlaClaude();
-    try { await navigator.clipboard.writeText(prompt); powiedz('Skopiowane. Wklej w rozmowie z Claude\'em.'); } catch { await otworz(W.oknoKopiowania(prompt)); }
-  },
+  'kopiuj-prompt': () => kopiujDlaClaude(promptDlaClaude()),
+  'raport-skanera': () => kopiujDlaClaude(ostatniRaport()),
   'podglad-importu': () => {
     const wynik = czytajTekst(imp.tekst);
     if (!wynik.grupy.length) { $('#blad-importu').textContent = !imp.tekst.trim() ? 'Najpierw wklej odpowiedź Claude\'a.' : wynik.bledy[0] ? `Nie znalazłem żadnego zakupu. ${wynik.bledy[0].powod} Linia: ${wynik.bledy[0].linia}` : 'Nie znalazłem żadnego zakupu w tym tekście.'; return; }

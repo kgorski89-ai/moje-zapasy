@@ -185,6 +185,7 @@ dialog .pole input { background: var(--tlo); }
 #skaner [aria-pressed=true] { background: #fff; color: #000; }
 .sk-wskazowka { position: absolute; inset: auto 7% 65%; text-align: center; font-weight: 600; text-shadow: 0 1px 3px #000; pointer-events: none; }
 .sk-dol { position: absolute; inset: auto 12px calc(16px + env(safe-area-inset-bottom)); display: grid; gap: 12px; }
+.sk-inaczej { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .sk-rzad { display: flex; align-items: center; gap: 8px; }
 .sk-rzad .pigulka { background: rgb(0 0 0 / .6); }
 .sk-zoom { display: flex; margin-left: auto; padding: 4px; border-radius: 26px; background: rgb(0 0 0 / .6); }

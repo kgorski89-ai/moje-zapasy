@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon, która liczy, kiedy skończy się karma, kreatyna czy filtr do ekspresu, i pokazuje, co kupić.
 
-Wersja 0.3 (etap 3). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
+Wersja 0.3.1 (etap 3). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/moje-zapasy/> (zadziała po kroku 1)
 - Dane: Twój Arkusz Google i pamięć telefonu
@@ -72,8 +72,11 @@ Wybierz **Dodaj → Skanuj**. Przy pierwszym razie Chrome zapyta o zgodę na apa
 - Stuknij obraz, żeby wyostrzyć w tym miejscu.
 - Opakowanie z folii lekko przechyl, żeby odblask nie padał na kod.
 - Jest ciemno? Włącz latarkę w prawym górnym rogu.
-- Kody czytają się źle? Dotknij **Zmień obiektyw** i zostaw ten, z którym idzie najlepiej. Możesz też w **Ustawienia → Skaner kodów** wybrać czytnik **ZXing**.
-- Kod możesz wpisać ręcznie. Gdy jest pełny i poprawny, przyjmie się sam.
+- W ramce musi zmieścić się cały kod, razem z białym marginesem. Przy dużym kodzie wybierz **1×** albo odsuń telefon. Po 4 sekundach aplikacja sama spróbuje z 1×.
+- Kod się nie czyta? Dotknij **Zdjęcie kodu** i zrób zwykłe zdjęcie. Aplikacja odczyta kod ze zdjęcia, a samego zdjęcia nie zapisze.
+- Możesz też dotknąć **Zmień obiektyw** i zostawić ten, z którym idzie najlepiej.
+- Dalej nie działa? Zaraz po próbie wybierz **Ustawienia → Skaner kodów → Skopiuj raport** i wyślij go Claude'owi. Są w nim tylko dane o aparacie i przeglądarce.
+- Kod możesz też wpisać ręcznie. Gdy jest pełny i poprawny, przyjmie się sam.
 
 Po odczycie aplikacja szuka nazwy w otwartych bazach: Open Food Facts, Open Pet Food Facts, Open Beauty Facts i Open Products Facts. Wysyła do nich tylko kod kreskowy. Wielu polskich produktów tam nie ma, wtedy wpisz nazwę ręcznie. Gdy produkt z tym kodem jest już na liście, aplikacja to powie.
 
@@ -168,6 +171,15 @@ Zrób to, gdy zgubisz telefon albo ktoś zobaczy maila z linkiem.
 - `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.3.1 – 28.12.2026
+
+- Skaner: gdy czytnik wbudowany w telefon nic nie znajduje albo nie odpowiada, po chwili pomaga mu ZXing. Wcześniej skaner mógł tak czekać bez końca.
+- Skaner nie czeka już na ustawienie ostrości, przybliżenia ani blokady ekranu, bo część telefonów na to nie odpowiada.
+- Nowy przycisk „Zdjęcie kodu”, podpowiedzi, gdy kod się nie czyta, i komunikat, gdy w ramce jest inny rodzaj kodu, np. QR.
+- Lepszy odczyt kodów trzymanych krzywo.
+- „Skopiuj raport” w Ustawieniach, gdyby skaner nadal sprawiał kłopot.
+- Plik `google/Kod.gs` się nie zmienił.
 
 ### 0.3 – 28.12.2026
 

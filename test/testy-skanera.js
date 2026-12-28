@@ -1,6 +1,6 @@
 // Testy skanera na udawanym aparacie, z prawdziwym czytnikiem ZXing. W konsoli podglądu wpisz:
 //   (await import('/test/testy-skanera.js')).default()
-import { udawanyAparat } from '/test/udawany-aparat.js';
+import { paski, paskiItf, rysujKod, udawanyAparat } from '/test/udawany-aparat.js';
 
 export default async function testy() {
   if (location.hostname !== 'localhost') throw new Error('Tylko na localhost');
@@ -31,7 +31,7 @@ export default async function testy() {
 
   // ── Prośba o obraz, przybliżenie, wyostrzanie, latarka
   a.pokaz(null); a.prosby.length = 0; a.ustawienia.length = 0;
-  let wynik = K.skanuj(); await dziala();
+  let wynik = K.skanuj(); await dziala(); await cz(150);
   ok('Full HD, tylny aparat, zoom', a.prosby[0], { zoom: true, facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } });
   ok('na początku ostrość ciągła i 2×', a.ustawienia, [{ focusMode: 'continuous' }, { zoom: 2 }]);
   ok('tylko obsługiwane przybliżenia', [...document.querySelectorAll('[data-zoom]')].map(b => `${b.textContent}${b.getAttribute('aria-pressed') === 'true' ? '*' : ''}`), ['1×', '1,5×', '2×*']);
@@ -45,7 +45,7 @@ export default async function testy() {
   v.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: r.left, clientY: r.top })); await cz(50);
   const skala = Math.max(r.width / 1080, r.height / 1920), rog = a.ustawienia.at(-1).pointsOfInterest[0];
   ok('róg przeliczony z uwzględnieniem przycięcia', [rog.x.toFixed(3), rog.y.toFixed(3)], [((1080 - r.width / skala) / 2 / 1080).toFixed(3), ((1920 - r.height / skala) / 2 / 1920).toFixed(3)]);
-  await cz(2700); ok('po chwili znowu ostrość ciągła', a.ustawienia.at(-1), { focusMode: 'continuous' });
+  await cz(2600); ok('po chwili znowu ostrość ciągła', a.ustawienia.at(-1), { focusMode: 'continuous' });
   q('[data-s=latarka]').click(); await cz(50);
   ok('latarka', [a.ustawienia.at(-1), q('[data-s=latarka]').getAttribute('aria-pressed')], [{ torch: true }, 'true']);
 
@@ -60,7 +60,7 @@ export default async function testy() {
   a.brakObiektywu = false; await K.zapiszUstawieniaSkanera({ obiektyw: '' });
 
   // ── Brak zoomu, brak zgody, zamknięcie w trakcie włączania
-  a.zoom = false; wynik = K.skanuj(); await dziala();
+  a.zoom = false; wynik = K.skanuj(); await dziala(); await cz(150);
   ok('bez zgody na zoom aparat i tak działa', [q('.sk-zoom').hidden, q('.sk-wskazowka').textContent], [true, 'Ustaw kod w ramce. Stuknij obraz, żeby wyostrzyć']);
   K.zamknijSkaner(); await wynik;
   a.blad = 'NotAllowedError'; wynik = K.skanuj(); await cz(150);
@@ -85,7 +85,42 @@ export default async function testy() {
   wbudowany(['ean_13', 'ean_8', 'upc_a', 'upc_e', 'qr_code']); ok('czytnik wbudowany w telefon', await wybierz('auto'), 'telefon');
   wbudowany(['qr_code']); ok('bez potrzebnych formatów: ZXing', await wybierz('auto'), 'zxing');
   wbudowany(['ean_13', 'ean_8', 'upc_a', 'upc_e'], true); ok('zepsuty wbudowany: ZXing', await wybierz('auto'), 'zxing');
+
+  // ── Telefon, w którym coś po cichu nie działa: skaner i tak ma odczytać kod
+  const F = ['ean_13', 'ean_8', 'upc_a', 'upc_e'], odczytaj = async (ms = 9000) => { const x = await Promise.race([K.skanuj(), cz(ms).then(() => ({ kod: 'nie odczytano' }))]); K.zamknijSkaner(); return x?.kod; };
+  const zWbudowanym = async detect => { await K.zapiszUstawieniaSkanera({ czytnik: 'zxing' }); await K.przygotujCzytnik(); globalThis.BarcodeDetector = class { static async getSupportedFormats() { return F; } detect(o) { return detect(o); } }; await K.zapiszUstawieniaSkanera({ czytnik: 'auto' }); };
+  a.pokaz(kod);
+  await zWbudowanym(async () => []); ok('wbudowany stale „nic nie widzi”: pomaga ZXing', await odczytaj(), kod);
+  let ile = 0; await zWbudowanym(async () => { if (ile++) throw new Error('usługa padła'); return []; }); ok('wbudowany psuje się w trakcie', await odczytaj(), kod);
+  await zWbudowanym(() => new Promise(() => {})); ok('wbudowany nie odpowiada od początku', await odczytaj(), kod);
+  let raz = 0; await zWbudowanym(() => (raz++ ? new Promise(() => {}) : Promise.resolve([]))); ok('wbudowany milknie w trakcie', await odczytaj(), kod);
   if (byl) globalThis.BarcodeDetector = byl; else delete globalThis.BarcodeDetector;
+  await K.zapiszUstawieniaSkanera({ czytnik: 'zxing' });
+  a.wisi = true; ok('aparat nie odpowiada na ustawienie ostrości', await odczytaj(), kod); a.wisi = false;
+  Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: () => new Promise(() => {}) } });
+  ok('blokada ekranu nie odpowiada', await odczytaj(), kod); delete navigator.wakeLock;
+  for (const [n, o] of [['mały', { m: 1.5 }], ['duży', { m: 9, wysokosc: 600 }], ['bokiem', { obrot: 90 }], ['krzywo', { obrot: 20 }], ['krzywo w drugą stronę', { obrot: -20 }]]) { a.pokaz(kod, false, o); ok(`kod ${n}`, await odczytaj(), kod); }
+
+  // ── Podpowiedzi, gdy kod się nie czyta
+  a.zoom = true; a.pokaz(null); await K.zapiszUstawieniaSkanera({ zoom: 2 }); wynik = K.skanuj(); await dziala(); await cz(4500);
+  ok('po 4 s oddala, bo duży kod mógł się nie zmieścić', [a.ustawienia.at(-1), K.ustawienia().zoom, q('.sk-wskazowka').textContent], [{ zoom: 1 }, 2, 'Pokaż w ramce cały kod, razem z białym marginesem']);
+  await cz(5200); ok('po 9 s wraca i radzi zdjęcie', [a.ustawienia.at(-1), q('.sk-wskazowka').textContent], [{ zoom: 2 }, 'Nie czyta się? Dotknij „Zdjęcie kodu”']);
+
+  K.zamknijSkaner(); await wynik; a.pokazPaski(paskiItf('15900512300105')); wynik = K.skanuj(); await dziala(); await cz(1500);
+  ok('kod magazynowy: mówi, dlaczego go nie bierze', [q('#skaner').open, q('.sk-wskazowka').textContent], [true, 'To inny rodzaj kodu, np. magazynowy. Kod produktu ma pod paskami 8, 12 lub 13 cyfr']);
+
+  // ── Zdjęcie kodu
+  const zrobZdjecie = async (rysuj, w1 = 3000, h1 = 4000) => {
+    const c = Object.assign(document.createElement('canvas'), { width: w1, height: h1 }), p1 = c.getContext('2d');
+    p1.fillStyle = '#887'; p1.fillRect(0, 0, w1, h1); rysuj(p1);
+    const dt = new DataTransfer(); dt.items.add(new File([await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85))], 'kod.jpg', { type: 'image/jpeg' }));
+    const pole = q('#skaner input[type=file]'); pole.files = dt.files; pole.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+  await zrobZdjecie(() => {}); await czekaj(() => q('.sk-wskazowka').textContent.startsWith('Na zdjęciu nie widzę'), 'wynik pustego zdjęcia', 20000);
+  ok('zdjęcie bez kodu: skaner działa dalej', q('#skaner').open, true);
+  await zrobZdjecie(p1 => rysujKod(p1, paski(kod), { m: 5, wysokosc: 300, obrot: 12, rozmycie: 1.5 })); ok('kod ze zdjęcia', await Promise.race([wynik, cz(15000).then(() => null)]), { kod });
+  const raport = K.ostatniRaport();
+  ok('raport mówi, co zaszło', ['Wynik: odczytany', 'Obraz: 1080×1920', 'zxing: prób'].map(x => raport.includes(x)), [true, true, true]);
   await D.zapiszUstawienia({ skaner: undefined });
   return w;
 }

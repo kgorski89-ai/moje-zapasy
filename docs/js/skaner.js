@@ -1,20 +1,35 @@
 // Skaner kodów kreskowych. Rozwiązania sprawdzone w Biblioteczce: wysoka rozdzielczość, przybliżenie
 // przyciskiem, wyostrzanie stuknięciem, wybór obiektywu i podwójne potwierdzenie każdego odczytu.
+// Zasada: nic w telefonie nie może po cichu zatrzymać skanera. Na aparat i czytnik czekamy krótko,
+// a gdy wbudowany czytnik nic nie znajduje, dołącza do niego ZXing.
 import { S, zapiszUstawienia, poprawnyKod } from './dane.js';
 import { html, ik, wstaw } from './html.js';
+import { WERSJA } from './config.js';
 
 const FORMATY = ['ean_13', 'ean_8', 'upc_a', 'upc_e'];
+// Tych kodów nie przyjmujemy, ale rozpoznajemy je, żeby powiedzieć, dlaczego nic się nie dzieje.
+const INNE = ['code_128', 'code_39', 'itf', 'qr_code', 'data_matrix'];
 const ZOOMY = [1, 1.5, 2, 3];
 const DOMYSLNE = { czytnik: 'auto', wibracje: true, dzwiek: true, zoom: 2, obiektyw: '' };
 const Z_ZOOMEM = 'Trzymaj telefon ok. 15–20 cm od produktu i przybliżaj przyciskiem, nie ręką';
 const BEZ_ZOOMU = 'Ustaw kod w ramce. Stuknij obraz, żeby wyostrzyć';
+const CALY_KOD = 'Pokaż w ramce cały kod, razem z białym marginesem';
+const RADA_ZDJECIE = 'Nie czyta się? Dotknij „Zdjęcie kodu”';
 
 export const ustawienia = () => ({ ...DOMYSLNE, ...S.set.skaner });
 export const zapiszUstawieniaSkanera = zmiany => zapiszUstawienia({ skaner: { ...ustawienia(), ...zmiany } });
 
-// ───────── Czytnik ─────────
+const CISZA = 'Brak odpowiedzi';
+/** Czeka na odpowiedź telefonu najwyżej przez podany czas. */
+const najwyzej = (ms, obietnica) => {
+  let zegar;
+  return Promise.race([obietnica, new Promise((_, zle) => { zegar = setTimeout(() => zle(new Error(CISZA)), ms); })]).finally(() => clearTimeout(zegar));
+};
 
-let czytnik = null; // { rodzaj: 'telefon' | 'zxing', wybor, detect }
+// ───────── Czytniki ─────────
+
+let czytnik = null; // główny: { rodzaj: 'telefon' | 'zxing', wybor, detect }
+let zxing = null;   // obietnica zapasowego, wspólna dla wszystkich, którzy go potrzebują
 
 const pustyObraz = () => Object.assign(document.createElement('canvas'), { width: 16, height: 16 });
 
@@ -28,28 +43,37 @@ function wczytajZxing() {
   });
 }
 
+/** Czytnik wbudowany w telefon albo null. Próbny odczyt sprawdza, czy w ogóle odpowiada. */
+async function wbudowany() {
+  if (!('BarcodeDetector' in globalThis)) return null;
+  try {
+    const umie = await najwyzej(1500, BarcodeDetector.getSupportedFormats());
+    if (!FORMATY.every(f => umie.includes(f))) return null;
+    const d = new BarcodeDetector({ formats: [...FORMATY, ...INNE.filter(f => umie.includes(f))] });
+    await najwyzej(1500, d.detect(pustyObraz()));
+    return { rodzaj: 'telefon', detect: o => d.detect(o) };
+  } catch { return null; }
+}
+
+function zapasowy() {
+  zxing ??= (async () => {
+    const api = await wczytajZxing();
+    api.prepareZXingModule({ overrides: { locateFile: n => new URL(`js/zxing/${n}`, document.baseURI).href } });
+    const d = new api.BarcodeDetector({ formats: [...FORMATY, ...INNE] });
+    await d.detect(pustyObraz());
+    return { rodzaj: 'zxing', detect: o => d.detect(o) };
+  })();
+  zxing.catch(() => { zxing = null; });
+  return zxing;
+}
+
 /** Przygotowuje czytnik wybrany w ustawieniach. Próbny odczyt od razu go rozgrzewa i sprawdza, czy działa. */
 export async function przygotujCzytnik() {
   const wybor = ustawienia().czytnik;
   if (czytnik?.wybor === wybor) return czytnik.rodzaj;
   czytnik = null;
-  if (wybor === 'auto' && 'BarcodeDetector' in globalThis) {
-    try {
-      const umie = await BarcodeDetector.getSupportedFormats();
-      if (FORMATY.every(f => umie.includes(f))) {
-        const d = new BarcodeDetector({ formats: FORMATY });
-        await d.detect(pustyObraz());
-        czytnik = { rodzaj: 'telefon', wybor, detect: o => d.detect(o) };
-        return 'telefon';
-      }
-    } catch { /* wbudowany nie działa, więc niżej ZXing */ }
-  }
-  const api = await wczytajZxing();
-  api.prepareZXingModule({ overrides: { locateFile: n => new URL(`js/zxing/${n}`, document.baseURI).href } });
-  const d = new api.BarcodeDetector({ formats: FORMATY });
-  await d.detect(pustyObraz());
-  czytnik = { rodzaj: 'zxing', wybor, detect: o => d.detect(o) };
-  return 'zxing';
+  czytnik = { ...(wybor === 'auto' && await wbudowany() || await zapasowy()), wybor };
+  return czytnik.rodzaj;
 }
 
 /** Przyjmuje kod dopiero po dwóch takich samych odczytach w 1,5 s, bo nieostra klatka potrafi dać zły numer. */
@@ -93,12 +117,12 @@ const okno = document.querySelector('#skaner');
 const $ = s => okno.querySelector(s);
 const plotno = document.createElement('canvas'), pedzel = plotno.getContext('2d', { willReadFrequently: true });
 
-let strumien = null, blokadaEkranu = null, obiektywy = [], zakoncz = null, zegarWskazowki;
+let strumien = null, blokadaEkranu = null, obiektywy = [], zakoncz = null, zegarWskazowki, czytamZdjecie = false, samPrzybliza = true;
 let proba = 0; // rośnie przy każdym włączeniu i wyłączeniu, więc spóźnione odpowiedzi aparatu łatwo odrzucić
 
 const sciezka = () => strumien?.getVideoTracks()[0];
 const mozliwosci = () => { try { return sciezka()?.getCapabilities?.() ?? {}; } catch { return {}; } };
-const ustawAparat = o => sciezka().applyConstraints({ advanced: [o] });
+const ustawAparat = async o => { await najwyzej(1500, sciezka().applyConstraints({ advanced: [o] })); };
 
 /** „zoom: true” prosi Chrome o zgodę na przybliżanie. Gdy się nie uda, aparat włącza się bez niego. */
 async function otworzAparat() {
@@ -129,14 +153,20 @@ async function wlacz() {
   if (nr !== proba) { nowy.getTracks().forEach(t => t.stop()); return; }
   strumien = nowy;
   video.srcObject = strumien;
-  await video.play().catch(() => {});
-  await przygotujSterowanie();
+  // Czytanie nie czeka na ostrość, przybliżenie ani blokadę ekranu. Na części telefonów te prośby zostają bez odpowiedzi.
+  przygotujSterowanie(nr, video.play()).catch(() => {});
   if (await gotowy) { if (nr === proba) { wylacz(); pokazBlad('Czytnik kodów się nie uruchomił. Przy pierwszym użyciu potrzebuje internetu. Wpisz kod ręcznie.'); } return; }
   if (nr !== proba) return;
   okno.dataset.stan = 'dziala';
-  try { blokadaEkranu = await navigator.wakeLock?.request('screen'); } catch { blokadaEkranu = null; }
-  if (nr !== proba) { blokadaEkranu?.release().catch(() => {}); return; }
+  nieGasEkranu(nr);
   czytaj(nr);
+}
+
+async function nieGasEkranu(nr) {
+  try {
+    const b = await navigator.wakeLock?.request('screen');
+    if (nr === proba) blokadaEkranu = b; else b?.release().catch(() => {});
+  } catch { /* ekran może zgasnąć, ale skaner działa */ }
 }
 
 function wylacz() {
@@ -150,28 +180,35 @@ function wylacz() {
 
 function pokazBlad(tekst) { okno.dataset.stan = 'blad'; $('.sk-blad p').textContent = tekst; }
 
+const stalaWskazowka = () => ($('.sk-zoom').hidden ? BEZ_ZOOMU : Z_ZOOMEM);
+
 function wskazowka(tekst, naChwile) {
   clearTimeout(zegarWskazowki);
   $('.sk-wskazowka').textContent = tekst;
-  zegarWskazowki = naChwile ? setTimeout(() => wskazowka($('.sk-zoom').hidden ? BEZ_ZOOMU : Z_ZOOMEM), 5000) : null;
+  zegarWskazowki = naChwile ? setTimeout(() => wskazowka(stalaWskazowka()), 5000) : null;
 }
 
-async function przygotujSterowanie() {
+async function przygotujSterowanie(nr, odtwarzanie) {
+  await najwyzej(2000, odtwarzanie).catch(() => {});
+  if (nr !== proba) return;
   const m = mozliwosci(), zoomy = m.zoom?.max >= 1.5 ? ZOOMY.filter(z => z >= (m.zoom.min || 1) && z <= m.zoom.max) : [];
   $('[data-s=latarka]').hidden = !m.torch;
   $('[data-s=latarka]').setAttribute('aria-pressed', 'false');
   if (!m.focusMode || m.focusMode.includes('continuous')) await ustawAparat({ focusMode: 'continuous' }).catch(() => {});
+  if (nr !== proba) return;
   $('.sk-zoom').hidden = zoomy.length < 2;
   wstaw($('.sk-zoom'), zoomy.map(z => html`<button type="button" data-zoom="${z}">${String(z).replace('.', ',')}×</button>`));
-  if (zoomy.length > 1) {
-    const chce = ustawienia().zoom;
-    await przybliz(zoomy.reduce((a, b) => (Math.abs(b - chce) < Math.abs(a - chce) ? b : a)));
-  }
+  if (!zegarWskazowki && !czytamZdjecie) wskazowka(stalaWskazowka());
+  if (zoomy.length > 1) await przybliz(ulubiony());
   const urzadzenia = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  if (nr !== proba) return;
   obiektywy = urzadzenia.filter(u => u.kind === 'videoinput' && /back|rear|environment|tył|tyln/i.test(u.label));
   $('[data-s=obiektyw]').hidden = obiektywy.length < 2;
-  if (!zegarWskazowki) wskazowka(zoomy.length > 1 ? Z_ZOOMEM : BEZ_ZOOMU);
 }
+
+const przyblizenia = () => [...okno.querySelectorAll('[data-zoom]')].map(b => +b.dataset.zoom);
+/** Zapamiętane przybliżenie albo najbliższe, jakie ma ten obiektyw. */
+const ulubiony = () => { const chce = ustawienia().zoom; return przyblizenia().reduce((a, b) => (Math.abs(b - chce) < Math.abs(a - chce) ? b : a)); };
 
 async function przybliz(zoom) {
   try { await ustawAparat({ zoom }); } catch { return; }
@@ -213,31 +250,114 @@ async function wyostrz(e) {
 
 // ───────── Odczyt klatka po klatce ─────────
 
-/** Środek kadru w pełnej rozdzielczości: mały kod zajmuje wtedy większą część obrazu dla czytnika. */
-function srodek(v) {
+/** Środek kadru w pełnej rozdzielczości: mały kod zajmuje wtedy większą część obrazu dla czytnika. Kąt prostuje krzywo trzymany kod. */
+function srodek(v, kat = 0) {
   const k = widoczne(v), w = Math.round(k.w * 0.92), h = Math.round(k.h * 0.4);
   if (plotno.width !== w || plotno.height !== h) Object.assign(plotno, { width: w, height: h });
-  pedzel.drawImage(v, k.x + k.w * 0.04, k.y + k.h * 0.3, k.w * 0.92, k.h * 0.4, 0, 0, w, h);
+  pedzel.setTransform(1, 0, 0, 1, w / 2, h / 2);
+  pedzel.rotate(kat * Math.PI / 180);
+  pedzel.drawImage(v, -k.vw / 2, -k.vh / 2);
   return plotno;
 }
+const UJECIA = [v => v, v => srodek(v), v => v, v => srodek(v, 20), v => v, v => srodek(v, -20)];
+
+let raport = null; // co się działo przy ostatnim skanowaniu, bez obrazu z aparatu
+const kodyDoPrzyjecia = wyniki => wyniki.filter(w => !INNE.includes(w.format)).map(w => w.rawValue);
 
 async function czytaj(nr) {
-  const v = $('video'), potwierdz = potwierdzanie();
+  const v = $('video'), potwierdz = potwierdzanie(), start = performance.now(), innych = new Map();
+  let czytniki = [czytnik], etap = 0;
+  samPrzybliza = true;
+  raport = { czytniki: {}, inne: innych };
+  // Wbudowany czytnik potrafi stale odpowiadać „nic nie widzę”, choć nie działa. Dlatego po chwili pomaga mu ZXing.
+  const dolacz = () => zapasowy().then(z => { if (nr === proba && !czytniki.some(c => c.rodzaj === 'zxing')) czytniki.push(z); },
+    () => { if (nr === proba && !czytniki.length) { wylacz(); pokazBlad('Czytnik w telefonie nie działa, a zapasowy potrzebuje internetu przy pierwszym użyciu. Wpisz kod ręcznie.'); } });
+  if (czytnik.rodzaj === 'telefon') setTimeout(() => { if (nr === proba) dolacz(); }, 1200);
   // Zapasowy zegar jest potrzebny, bo przy zasłoniętej karcie przeglądarka nie zgłasza nowych klatek.
   const klatka = () => new Promise(r => { const z = setTimeout(r, v.requestVideoFrameCallback ? 250 : 40); v.requestVideoFrameCallback?.(() => { clearTimeout(z); r(); }); });
   for (let i = 0; nr === proba; i++) {
-    if (v.readyState >= 2 && v.videoWidth) {
+    const c = czytniki[i % czytniki.length];
+    if (c && v.readyState >= 2 && v.videoWidth) {
+      const r = raport.czytniki[c.rodzaj] ??= { prob: 0, kodow: 0, bledow: 0, ms: 0 }, t = performance.now();
+      raport.obraz = `${v.videoWidth}×${v.videoHeight}`;
+      r.prob++;
       try {
-        const wyniki = await czytnik.detect(i % 2 ? srodek(v) : v);
+        const wyniki = await najwyzej(c.rodzaj === 'telefon' ? 1500 : 5000, c.detect(UJECIA[Math.floor(i / czytniki.length) % UJECIA.length](v)));
         if (nr !== proba) return;
-        for (const w of wyniki) {
-          const kod = potwierdz(w.rawValue, performance.now());
+        r.kodow += wyniki.length;
+        for (const surowy of kodyDoPrzyjecia(wyniki)) {
+          const kod = potwierdz(surowy, performance.now());
           if (kod) { sygnal(); return zamknij({ kod }); }
         }
-      } catch { /* pojedyncza klatka, czytamy następną */ }
+        for (const { format } of wyniki) if (INNE.includes(format)) {
+          innych.set(format, (innych.get(format) ?? 0) + 1);
+          if (innych.get(format) % 8 === 2) wskazowka(/qr|matrix/.test(format) ? 'To nie kod kreskowy. Pokaż w ramce kod z pionowymi paskami' : 'To inny rodzaj kodu, np. magazynowy. Kod produktu ma pod paskami 8, 12 lub 13 cyfr', true);
+        }
+      } catch (e) {
+        if (nr !== proba) return;
+        // Pojedynczy błąd to pojedyncza klatka. Cisza albo powtarzające się błędy znaczą, że ten czytnik nie działa.
+        if ((++r.bledow >= 3 || e?.message === CISZA) && c.rodzaj === 'telefon') { czytniki = czytniki.filter(x => x !== c); dolacz(); }
+      }
+      r.ms += performance.now() - t;
     }
+    const s = (performance.now() - start) / 1000;
+    if (etap === 0 && s > 4) { etap = 1; if (samPrzybliza && przyblizenia().length && ulubiony() > 1) przybliz(1); if (!innych.size) wskazowka(CALY_KOD, true); }
+    if (etap === 1 && s > 9) { etap = 2; if (samPrzybliza && przyblizenia().length) przybliz(ulubiony()); wskazowka(RADA_ZDJECIE); }
     await klatka();
   }
+}
+
+// ───────── Odczyt ze zdjęcia ─────────
+
+// Część zdjęcia, kąt i dłuższy bok w punktach. Wbudowany czytnik nie przyjmuje obrazów większych niż 2048.
+const WYCINKI = [[1, 0, 2000], [0.6, 0, 2000], [1, 0, 1000], [0.35, 0, 2000], [1, 20, 2000], [1, -20, 2000], [0.6, 20, 2000], [0.6, -20, 2000]];
+
+/** Szuka kodu na zdjęciu. Aparat telefonu ostrzy lepiej niż podgląd w przeglądarce, więc działa to także z trudnymi kodami. */
+export async function kodZeZdjecia(plik) {
+  const obraz = await createImageBitmap(plik);
+  try {
+    const czytniki = (await Promise.all([wbudowany(), zapasowy().catch(() => null)])).filter(Boolean);
+    if (!czytniki.length) throw new Error('Brak czytnika');
+    for (const [czesc, kat, bok] of WYCINKI) {
+      const s = Math.min(1, bok / (Math.max(obraz.width, obraz.height) * czesc));
+      const c = Object.assign(document.createElement('canvas'), { width: Math.round(obraz.width * czesc * s), height: Math.round(obraz.height * czesc * s) }), p = c.getContext('2d');
+      p.translate(c.width / 2, c.height / 2); p.rotate(kat * Math.PI / 180); p.scale(s, s);
+      p.drawImage(obraz, -obraz.width / 2, -obraz.height / 2);
+      for (const cz of czytniki) {
+        const kody = kodyDoPrzyjecia(await najwyzej(5000, cz.detect(c)).catch(() => [])).map(x => String(x).replace(/\D/g, ''));
+        const kod = kody.find(poprawnyKod);
+        if (kod) return kod;
+      }
+    }
+    return null;
+  } finally { obraz.close(); }
+}
+
+async function wybranoZdjecie(pole) {
+  const plik = pole.files[0], dla = zakoncz;
+  pole.value = '';
+  if (!plik || !dla) return;
+  const powiedz = (tekst, naChwile) => { if (okno.dataset.stan === 'blad') $('.sk-blad p').textContent = tekst; wskazowka(tekst, naChwile); };
+  czytamZdjecie = true;
+  powiedz('Czytam zdjęcie…');
+  let kod = null, blad = '';
+  try { kod = await kodZeZdjecia(plik); } catch { blad = 'Nie udało się odczytać zdjęcia. Sprawdź internet i spróbuj jeszcze raz.'; }
+  czytamZdjecie = false;
+  if (zakoncz !== dla) return;
+  if (kod) { sygnal(); zamknij({ kod }); } else powiedz(blad || 'Na zdjęciu nie widzę kodu. Zrób je z bliska, na wprost i bez odblasku', true);
+}
+
+// ───────── Raport do diagnozy ─────────
+
+export const ostatniRaport = () => S.set.raportSkanera ?? '';
+function zapiszRaport(wynik) {
+  if (!raport) return;
+  const m = mozliwosci(), t = sciezka(), czytniki = Object.entries(raport.czytniki).map(([n, r]) => `${n}: prób ${r.prob}, kodów ${r.kodow}, błędów ${r.bledow}, średnio ${Math.round(r.ms / r.prob)} ms`);
+  zapiszUstawienia({ raportSkanera: [`Zakupy cykliczne ${WERSJA}, ${new Date().toLocaleString('pl-PL')}`, `Wynik: ${wynik?.kod ? 'odczytany' : 'nieodczytany'}`,
+    `Obraz: ${raport.obraz ?? 'brak'}, obiektyw: ${t?.label ?? '–'} (tylnych: ${obiektywy.length})`,
+    `Przybliżenie: ${m.zoom ? `${t?.getSettings?.().zoom ?? '?'} z ${m.zoom.min}–${m.zoom.max}` : 'niedostępne'}, ostrość: ${m.focusMode?.join(', ') || 'niedostępna'}`,
+    ...(czytniki.length ? czytniki : ['Żaden czytnik nie zaczął pracy']), `Inne kody: ${[...raport.inne].map(([f, n]) => `${f} ${n}`).join(', ') || 'brak'}`, navigator.userAgent].join('\n') });
+  raport = null;
 }
 
 // ───────── Okno skanera ─────────
@@ -246,6 +366,7 @@ function zamknij(wynik) {
   if (!zakoncz) return;
   const gotowe = zakoncz;
   zakoncz = null;
+  zapiszRaport(wynik);
   wylacz();
   clearTimeout(zegarWskazowki); zegarWskazowki = null;
   if (okno.open) okno.close();
@@ -262,7 +383,10 @@ export function skanuj() {
     <p class="sk-wskazowka" role="status"></p>
     <div class="sk-blad" role="alert"><p></p><button type="button" class="guzik" data-s="ponow">Spróbuj ponownie</button></div>
     <div class="sk-dol"><div class="sk-rzad"><button type="button" class="pigulka" data-s="obiektyw" hidden>${ik('obiektyw')}Zmień obiektyw</button><div class="sk-zoom" role="group" aria-label="Przybliżenie" hidden></div></div>
-      <button type="button" class="guzik cichy" data-s="recznie">Wpisz kod ręcznie</button></div>`);
+      <div class="sk-inaczej"><button type="button" class="guzik cichy" data-s="zdjecie">Zdjęcie kodu</button><button type="button" class="guzik cichy" data-s="recznie">Wpisz ręcznie</button></div></div>
+    <input type="file" accept="image/*" capture="environment" hidden>`);
+  raport = { czytniki: {}, inne: new Map() };
+  czytamZdjecie = false;
   okno.showModal();
   return new Promise(r => { zakoncz = r; wlacz(); });
 }
@@ -273,9 +397,11 @@ okno.addEventListener('close', () => { if (!okno.open) zamknij(null); });
 okno.addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) { if (e.target.matches('video')) wyostrz(e); return; }
-  if (b.dataset.zoom) { przybliz(+b.dataset.zoom); zapiszUstawieniaSkanera({ zoom: +b.dataset.zoom }); return; }
-  ({ zamknij: () => zamknij(null), recznie: () => zamknij({ recznie: true }), latarka: () => latarka(b), obiektyw: nastepnyObiektyw, ponow: wlacz })[b.dataset.s]?.();
+  if (b.dataset.zoom) { samPrzybliza = false; przybliz(+b.dataset.zoom); zapiszUstawieniaSkanera({ zoom: +b.dataset.zoom }); return; }
+  ({ zamknij: () => zamknij(null), recznie: () => zamknij({ recznie: true }), zdjecie: () => $('input').click(), latarka: () => latarka(b), obiektyw: nastepnyObiektyw, ponow: wlacz })[b.dataset.s]?.();
 });
+
+okno.addEventListener('change', e => { if (e.target.type === 'file') wybranoZdjecie(e.target); });
 
 // W tle aparat się wyłącza, a po powrocie włącza sam.
 document.addEventListener('visibilitychange', () => {

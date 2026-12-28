@@ -4,7 +4,7 @@ import { stan as sync, doWyslania, wstrzymaneZdjecia } from './synchronizacja.js
 import { html, ik } from './html.js';
 import { adresCeneo, JEDNOSTKI, WERSJA } from './config.js';
 import { adresZdjecia } from './zdjecia.js';
-import { ustawienia as skaner } from './skaner.js';
+import { ustawienia as skaner, ostatniRaport } from './skaner.js';
 import { NAGLOWEK, PRZYKLAD, ulozImport } from './historia.js';
 
 const P = globalThis.Prognoza;
@@ -260,9 +260,9 @@ export const oknoHistorii = ({ tryb = 'zakupy', wiersze = [{}, {}, {}] } = {}, z
   <button class="guzik szeroki" value="tak">Zapisz</button>
   ${zImportem ? html`<button class="tekstowy" value="import" formnovalidate>Wklej z maili lub historii zamówień</button>` : ''}</form>`;
 
-export const oknoKopiowania = tekst => html`<form method="dialog">${oknoGora('Skopiuj prompt ręcznie')}
+export const oknoKopiowania = tekst => html`<form method="dialog">${oknoGora('Skopiuj ręcznie')}
   <p>Telefon nie pozwolił skopiować. Przytrzymaj tekst, wybierz „Zaznacz wszystko”, a potem „Kopiuj”.</p>
-  <label class="pole">Prompt<textarea rows="8" readonly>${tekst}</textarea></label></form>`;
+  <label class="pole">Tekst<textarea rows="8" readonly>${tekst}</textarea></label></form>`;
 
 export const oknoPytania = (tytul, tekst, tak) => html`<form method="dialog">${oknoGora(tytul)}<p>${tekst}</p>
   <div class="akcje"><button class="guzik" value="tak">${tak}</button><button class="guzik cichy" value="">Anuluj</button></div></form>`;
@@ -338,9 +338,11 @@ export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1>
   <form id="nowa-kategoria" class="dwa"><label class="pole">Nowa kategoria<input name="nazwa" maxlength="40" autocomplete="off"></label><button class="guzik cichy">Dodaj</button></form>
   <h2>Skaner kodów</h2>
   <form id="ustawienia-skanera">
-    <label class="pole">Czytnik kodów<select name="czytnik">${opcje([{ id: 'auto', nazwa: 'Automatycznie – wbudowany w telefon' }, { id: 'zxing', nazwa: 'ZXing (WebAssembly) – spróbuj, gdy kody czytają się źle' }], skaner().czytnik)}</select></label>
+    <label class="pole">Czytnik kodów<select name="czytnik">${opcje([{ id: 'auto', nazwa: 'Automatycznie – wbudowany, a w razie potrzeby ZXing' }, { id: 'zxing', nazwa: 'Tylko ZXing' }], skaner().czytnik)}</select></label>
     <p class="podpowiedz" id="stan-czytnika" role="status"></p>
     <label class="przelacznik"><span>Wibracja po odczycie</span><input type="checkbox" role="switch" name="wibracje"${zaznacz(skaner().wibracje)}></label>
     <label class="przelacznik"><span>Dźwięk po odczycie</span><input type="checkbox" role="switch" name="dzwiek"${zaznacz(skaner().dzwiek)}></label>
   </form>
+  ${ostatniRaport() ? html`<p class="cicho">Skaner nie czyta kodów? Wyślij Claude'owi raport z ostatniego skanowania. Są w nim tylko dane o aparacie i przeglądarce.</p>
+  <div class="akcje"><button class="guzik cichy" data-a="raport-skanera">Skopiuj raport</button></div>` : ''}
   <p class="cicho wersja">Zakupy cykliczne, wersja ${WERSJA}</p>`;
