@@ -28,6 +28,8 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 22. **Mail i aplikacja liczą to samo:** `google/Kod.gs` kończy się dokładną kopią `docs/js/prognoza.js`. Po zmianie prognozy trzeba odświeżyć kopię, pilnuje tego test.
 23. **Linki z Arkusza:** kolumna „Link” w karcie „Produkty” jest jedyną, którą aplikacja czyta z Arkusza. Pusta komórka usuwa link. Gdy link zmieniono też w telefonie, wygrywa telefon.
 24. **Wydatki** liczą się z zakupów z ceną, według daty zakupu. „Ostatnie 4 tygodnie” to 28 dni razem z dniem wysłania maila. Usunięty produkt znika też z wydatków.
+25. **Plik Excela** robi sama aplikacja, bez dodatkowych bibliotek i bez internetu. Odtwarzanie czyta tylko ukrytą kartę „Kopia danych” (pełne dane, zdjęcia podzielone na kilka komórek). Klucz i adres skryptu nigdy do niego nie trafiają.
+26. **Odtwarzanie niczego nie usuwa.** Bez zaznaczenia dopisuje tylko to, czego brakuje. Usunięte i zmienione po zrobieniu kopii wymagają osobnej zgody.
 
 ### Etapy
 
@@ -208,6 +210,22 @@ Każdy zakup ma: datę (domyślnie dziś, z możliwością wpisania wcześniejsz
 - automatyczne śledzenie cen i pobieranie danych ze sklepów,
 - rozpoznawanie zdjęć przez AI,
 - natywny widżet Androida – ale na koniec zaproponuj, jak można go dodać później (np. opakowanie PWA w aplikację na Androida z widżetem) i ile to pracy; zaproponuj też, czy powiadomienia push byłyby prostszą alternatywą.
+
+## Propozycja na później: widżet i powiadomienia
+
+Stan wiedzy: 28.12.2026. Nic z tego nie jest zrobione.
+
+| | Kalendarz Google | Powiadomienia push z aplikacji | Własna aplikacja z widżetem |
+|---|---|---|---|
+| Co widać | Powiadomienie i wpis w dniu, w którym trzeba zamówić | Powiadomienie, dotknięcie otwiera aplikację | Lista „Kończy się” na ekranie głównym |
+| Widżet | Gotowy widżet Kalendarza | Nie | Tak, własny |
+| Co dochodzi | Fragment `Kod.gs` i zgoda na kalendarz | Fragment aplikacji, `Kod.gs` i własny podpis kryptograficzny | Osobny program na Androida, klucz do podpisu, instalacja z pliku |
+| Trudność | mała | średnia | duża |
+
+- **Widżet z PWA na Androidzie nie jest możliwy.** Widżety aplikacji internetowych działają dziś tylko w Windows 11. Android potrzebuje osobnej aplikacji. Nie musi ona zawierać całej aplikacji: wystarczy widżet, który pyta skrypt o listę, a po dotknięciu otwiera PWA.
+- **Aplikacja spoza Sklepu Play:** Google wprowadza weryfikację autorów aplikacji, poza pierwszymi krajami w 2027 roku. Dla użytku własnego jest bezpłatne konto do 50 urządzeń, bez dokumentu tożsamości.
+- **Push:** wiadomość trzeba podpisać metodą ES256, której Apps Script nie ma, więc podpis musiałby liczyć dopisany kod. Budzenie aplikacji przez samą przeglądarkę (periodic background sync) nie ma gwarancji pory.
+- **Zalecenie:** najpierw Kalendarz. Push dopiero wtedy, gdy Kalendarz nie wystarczy. Własny widżet tylko wtedy, gdy lista ma być stale widoczna na ekranie głównym.
 
 ## Scenariusze testowe dla logiki prognozy
 

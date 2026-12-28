@@ -6,7 +6,10 @@ export async function klik(s, ms = 60) {
   const e = typeof s === 'string' ? q(s) : s;
   if (!e) throw new Error(`Brak ${s}`);
   const zamkniecie = e.closest('#okno') && e.type !== 'button' ? new Promise((r, zle) => { q('#okno').addEventListener('close', r, { once: true }); setTimeout(() => zle(new Error('Okno się nie zamknęło')), 5000); }) : null;
-  e.click(); await zamkniecie; await cz(ms);
+  e.click();
+  // Gdy panel przeglądarki jest schowany, Chrome zamyka okno, ale nie wysyła zdarzenia „close”.
+  if (zamkniecie && !await Promise.race([zamkniecie.then(() => true, () => true), cz(400)]) && !q('#okno').open) q('#okno').dispatchEvent(new Event('close'));
+  await zamkniecie; await cz(ms);
 }
 export const idz = async h => { location.hash = h; await cz(80); };
 export const wpisz = (form, dane) => Object.entries(dane).forEach(([k, v]) => {

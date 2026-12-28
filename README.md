@@ -2,7 +2,7 @@
 
 Prywatna aplikacja na telefon, która liczy, kiedy skończy się karma, kreatyna czy filtr do ekspresu, i pokazuje, co kupić.
 
-Wersja 0.4 (etap 4). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
+Wersja 0.5 (etap 5). Pełna specyfikacja i ustalenia są w pliku `SPEC.md`.
 
 - Aplikacja: <https://kgorski89-ai.github.io/moje-zapasy/> (zadziała po kroku 1)
 - Dane: Twój Arkusz Google i pamięć telefonu
@@ -166,12 +166,35 @@ data;produkt;ile;cena;sklep;opakowanie;kod
 
 Wymagane są tylko data i produkt. Cena jest za jedno opakowanie. Linie zaczynające się od `#` to uwagi, aplikacja je pokaże, ale nie zapisze.
 
-## Kopia zapasowa
+## Excel i kopia zapasowa
 
-Dane są w dwóch miejscach: w telefonie i w Arkuszu. Dodatkową kopię zrobisz w Arkuszu:
+Dane są w dwóch miejscach: w telefonie i w Arkuszu. Trzecią kopią jest plik Excela.
+
+### Eksport
+
+Wybierz **Ustawienia → Excel i kopia danych → Eksportuj do Excela**. Plik `zakupy-cykliczne-RRRR-MM-DD.xlsx` trafi do folderu Pobrane w telefonie. Ma cztery karty:
+
+- **Produkty** – zużycie, prognoza, zapas, ostatnia cena, link i notatka,
+- **Zakupy** – data, liczba opakowań, ceny i sklep,
+- **Cykle zużycia** – od kiedy do kiedy starczyło opakowanie. „Potwierdzony” koniec jest z Twoich kliknięć, „z prognozy” wyliczyła aplikacja,
+- **Wydatki** – kwoty w miesiącach i kategoriach.
+
+Piąta karta, „Kopia danych”, jest ukryta. Aplikacja odtwarza z niej dane razem ze zdjęciami, więc jej nie usuwaj. W pliku nie ma klucza dostępu ani adresu skryptu.
+
+### Odtworzenie danych
+
+1. Wybierz **Ustawienia → Excel i kopia danych → Odtwórz z pliku** i wskaż plik.
+2. Aplikacja pokaże, czego brakuje w telefonie, co zostało w nim usunięte i co się różni.
+3. Zaznacz, co przywrócić, i dotknij **Przywróć zaznaczone**. Pomyłkę cofniesz przyciskiem „Cofnij”.
+
+- To, czego brakuje, jest zaznaczone od razu. Usunięte i różniące się zaznaczasz samodzielnie.
+- Produkty dodane po zrobieniu kopii zostają.
+- Zmiany w czterech widocznych kartach nie wracają do aplikacji. Liczy się tylko ukryta karta.
+- Tak samo wczytasz plik pobrany z Arkusza: **Plik → Pobierz → Microsoft Excel**.
+
+### Kopie w Arkuszu
 
 - **Plik → Utwórz kopię** – druga wersja na Dysku Google,
-- **Plik → Pobierz → Microsoft Excel** – plik na komputerze,
 - **Plik → Historia zmian** – powrót do wcześniejszego stanu.
 
 Nie zmieniaj danych w Arkuszu ręcznie, bo aplikacja tych zmian nie odczyta. Poprawiaj je w aplikacji. Wyjątkiem jest kolumna **Link** w karcie „Produkty”.
@@ -207,17 +230,28 @@ Zrób to, gdy zgubisz telefon albo ktoś zobaczy maila z linkiem.
 | „Tych linii nie umiem odczytać” | Reszta zapisze się normalnie. Poprawisz te linie po dotknięciu **Wróć do wklejonego tekstu**. |
 | „Za mało dat na prognozę” | Potrzebne są co najmniej 2 zakupy. Zapisz, a potem wpisz w produkcie, na ile zwykle starcza. |
 | Cotygodniowy mail nie przyszedł | Sprawdź spam. W Ustawieniach aplikacji zobacz, czy mail jest włączony, i dotknij **Wyślij mi ją teraz**. Jeśli to nie pomoże, w Arkuszu wybierz **3. Włącz cotygodniowy mail** jeszcze raz. |
+| „W tym pliku nie ma kopii danych” | Wybierz plik z przycisku „Eksportuj do Excela” albo Arkusz pobrany jako Excel. Ukryta karta „Kopia danych” musi zostać w pliku. |
 | Link wpisany w Arkuszu nie pojawia się w aplikacji | Otwórz aplikację ponownie. Sprawdź, czy to pełny adres i czy w Arkuszu jest `Kod.gs` w wersji 0.4 lub nowszej, wdrożony jako **Nowa wersja**. |
 | Mail z linkiem nie przyszedł | Sprawdź spam, a po 2 minutach odśwież adres `/exec`. |
+
+## Widżet i powiadomienia: co można dodać później
+
+Teraz ich nie ma. Porównanie możliwości jest w `SPEC.md`, w części „Propozycja na później”.
 
 ## Dla ciekawych: co jest w folderze
 
 - `docs` – aplikacja. Prognozę liczy `docs/js/prognoza.js`.
 - `docs/js/zxing` – zapasowy czytnik kodów ZXing (gotowa biblioteka, licencje w `LICENCJE.txt`).
 - `google/Kod.gs` – skrypt w Arkuszu. Na jego końcu jest kopia `prognoza.js`, żeby mail liczył to samo co aplikacja. Testy sprawdzają, czy kopia jest aktualna.
-- `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii, maila i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js`, `testy-maila.js` i `testy-skanera.js`.
+- `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii, kopii, maila i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js`, `testy-maila.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.5 – 28.12.2026
+
+- Eksport do Excela: produkty, zakupy, cykle zużycia i wydatki.
+- Odtwarzanie danych z tego pliku albo z Arkusza pobranego jako Excel, z podglądem i cofnięciem.
+- `Kod.gs` bez zmian, zostaje wersja 0.4.
 
 ### 0.4 – 28.12.2026
 

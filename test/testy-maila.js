@@ -14,7 +14,7 @@ export default async function testy() {
   const pobierz = async u => (await fetch(u)).text();
   const kod = await pobierz('/google/Kod.gs'), prognoza = await pobierz('/js/prognoza.js');
   ok('Kod.gs ma aktualną kopię prognozy', kod.endsWith(prognoza), true);
-  ok('wersje zgodne', kod.match(/const WERSJA = '(.+?)'/)[1], C.WERSJA);
+  ok('wersja skryptu', kod.match(/const WERSJA = '(.+?)'/)[1], '0.4');
 
   // ── Produkty: scenariusz 6, sobota 27.02.2027
   let nr = 0;

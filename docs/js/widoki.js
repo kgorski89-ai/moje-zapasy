@@ -344,6 +344,30 @@ export function widokWydatkow(wybrany) {
     ${w.lista.length ? html`<ul class="wpisy">${w.lista.map(z => html`<li><button data-a="wpis" data-id="${z.id}"><time>${dataKrotko(z.data)}</time><span><b>${produkt(z.pid).nazwa}</b>${[z.ile > 1 && `${z.ile} szt.`, z.sklep].some(Boolean) ? html`<small>${[z.ile > 1 && `${z.ile} szt.`, z.sklep].filter(Boolean).join(' · ')}</small>` : ''}</span>${z.cena > 0 ? html`<strong>${zl(P.kwota(z))}</strong>` : html`<em>Dodaj cenę</em>`}</button></li>`)}</ul>` : html`<p class="cicho">W tym miesiącu nie ma zakupów.</p>`}`;
 }
 
+// ───────── Kopia w Excelu ─────────
+
+const ILE_NAZW = 4;
+
+export function opisRekordow(l) {
+  const n = typ => l.filter(r => r.typ === typ).length, p = n('produkt'), z = n('zdarzenie'), f = n('zdjecie');
+  return [p && `${p} ${odm(p, 'produkt', 'produkty', 'produktów')}`, z && `${z} ${odm(z, 'wpis', 'wpisy', 'wpisów')}`, f && `${f} ${odm(f, 'zdjęcie', 'zdjęcia', 'zdjęć')}`, n('ustawienia') && 'kategorie'].filter(Boolean).join(', ');
+}
+
+/** Pyta, co odtworzyć. To, co zmienia dane już będące w telefonie, trzeba zaznaczyć samemu. */
+export function oknoKopii({ zrobiona, rekordy }, roznice) {
+  const kiedy = zrobiona && new Intl.DateTimeFormat('pl-PL', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Warsaw' }).format(zrobiona);
+  const wiersz = (klucz, tytul, uwaga) => {
+    const l = roznice[klucz], nazwy = l.filter(r => r.typ === 'produkt').map(r => r.nazwa);
+    if (!l.length) return '';
+    return html`<label class="przelacznik"><span>${tytul}: ${opisRekordow(l)}<small>${[nazwy.length && `${nazwy.slice(0, ILE_NAZW).join(', ')}${nazwy.length > ILE_NAZW ? ` i jeszcze ${nazwy.length - ILE_NAZW}` : ''}.`, uwaga].filter(Boolean).join(' ')}</small></span><input type="checkbox" role="switch" name="${klucz}"${zaznacz(klucz === 'brakujace')}></label>`;
+  };
+  const jest = Object.values(roznice).some(l => l.length);
+  return html`<form method="dialog" novalidate id="kopia">${oknoGora('Dane z pliku')}
+    <p>${kiedy ? `Kopia: ${kiedy}. ` : ''}W pliku: ${opisRekordow(rekordy)}.</p>
+    ${jest ? html`<div class="wybor-kopii">${wiersz('brakujace', 'Brakuje w telefonie')}${wiersz('usuniete', 'Usunięte w telefonie', 'Wrócą na listę.')}${wiersz('zmienione', 'Różnią się', 'Wersja z pliku zastąpi obecną.')}</div>
+    <p class="blad" role="alert"></p><button class="guzik szeroki" value="tak">Przywróć zaznaczone</button>` : html`<p>Wszystko z tego pliku już jest w aplikacji. Nie ma czego odtwarzać.</p><button class="guzik szeroki" value="">Zamknij</button>`}</form>`;
+}
+
 // ───────── Ustawienia ─────────
 
 export function stanMaila() {
@@ -374,6 +398,9 @@ export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1>
   <div id="o-mailu">${stanMaila()}</div>
   <h2>Historia zakupów</h2><p>Masz maile z zamówień albo historię ze sklepu? Aplikacja policzy z nich, na ile co starcza.</p>
   <div class="akcje"><a class="guzik cichy" href="#/import">Import historii</a></div>
+  <h2>Excel i kopia danych</h2><p>Plik z produktami, zakupami, cyklami zużycia i wydatkami. Możesz też odtworzyć z niego dane.</p>
+  <div class="akcje"><button class="guzik cichy" data-a="eksport">Eksportuj do Excela</button><button class="guzik cichy" data-a="wczytaj-kopie">Odtwórz z pliku</button></div>
+  <input type="file" id="plik-kopii" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
   <h2>Kategorie</h2>
   <ul class="kategorie">${kategorie().map(k => html`<li><input value="${k.nazwa}" data-kat="${k.id}" maxlength="40" aria-label="Nazwa kategorii">${k.id !== 'inne' ? html`<button class="okragly" data-a="usun-kategorie" data-id="${k.id}" aria-label="Usuń kategorię ${k.nazwa}">${ik('kosz')}</button>` : ''}</li>`)}</ul>
   <form id="nowa-kategoria" class="dwa"><label class="pole">Nowa kategoria<input name="nazwa" maxlength="40" autocomplete="off"></label><button class="guzik cichy">Dodaj</button></form>

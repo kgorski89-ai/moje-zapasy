@@ -238,3 +238,8 @@ pre { overflow-x: auto; padding: 12px; border-radius: 12px; background: var(--po
 .wpisy strong { flex: none; font-variant-numeric: tabular-nums; }
 .wpisy em { flex: none; font-style: normal; font-weight: 650; font-size: 15px; color: var(--link); }
 .kategorie-kwoty i { display: block; height: 6px; margin-top: 5px; border-radius: 0 3px 3px 0; background: var(--akcent); }
+
+/* Kopia w Excelu */
+.wybor-kopii { margin-top: 10px; }
+.wybor-kopii .przelacznik { padding: 10px 0; }
+.wybor-kopii .przelacznik + .przelacznik { border-top: 1px solid var(--linia); }

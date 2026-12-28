@@ -7,6 +7,7 @@ import { wstaw } from './html.js';
 import { skanuj, zamknijSkaner, przygotujCzytnik, zapiszUstawieniaSkanera, ostatniRaport } from './skaner.js';
 import { znajdzNazwe } from './bazy.js';
 import { zmniejsz, idZdjecia } from './zdjecia.js';
+import { plikExcela, nazwaPliku, wczytajKopie, porownaj, doZapisania } from './kopia.js';
 import { bladHistorii, wpisyZHistorii, promptDlaClaude, czytajTekst, ustawCel, ulozImport } from './historia.js';
 
 const P = globalThis.Prognoza;
@@ -93,6 +94,7 @@ okno.addEventListener('submit', e => {
     if (blad) e.preventDefault();
     return;
   }
+  if (e.target.id === 'kopia' && !e.target.querySelector(':checked')) { e.preventDefault(); e.target.querySelector('.blad').textContent = 'Zaznacz, co przywrócić.'; return; }
   const zla = [...okno.querySelectorAll('input[type=date]')].find(d => !d.checkValidity());
   if (zla) { e.preventDefault(); zla.reportValidity(); }
 });
@@ -247,6 +249,33 @@ function zmianaImportu(pole) {
   else if (kategoriaGrupy) imp.grupy[kategoriaGrupy].kategoria = pole.value;
   else if (zakup) { const [i, j] = zakup.split(':'); imp.grupy[i].wiersze[j].wybor = pole.checked; } else return;
   rysujImport();
+}
+
+// ───────── Excel i kopia danych ─────────
+
+async function eksportuj() {
+  if (!produkty().length) return powiedz('Nie ma jeszcze czego zapisać. Dodaj pierwszy produkt.');
+  try {
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(await plikExcela()), download: nazwaPliku() });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    powiedz(`Zapisuję ${a.download} w folderze Pobrane.`);
+  } catch (e) { powiedz(`Nie udało się zrobić pliku: ${e.message}`); }
+}
+
+async function odtworz(pole) {
+  const plik = pole.files[0];
+  pole.value = ''; // żeby ten sam plik dało się wybrać drugi raz
+  if (!plik) return;
+  let kopia;
+  try { kopia = await wczytajKopie(await plik.arrayBuffer()); } catch (e) { return powiedz(/[.]$/.test(e.message) ? e.message : 'Nie umiem odczytać tego pliku. Wybierz plik .xlsx zapisany w tej aplikacji.'); }
+  const roznice = porownaj(kopia.rekordy), { wynik, f } = await otworz(W.oknoKopii(kopia, roznice));
+  if (wynik !== 'tak') return;
+  const wybrane = Object.keys(roznice).flatMap(k => (f[k] === 'on' ? roznice[k] : [])), zapis = doZapisania(wybrane, kopia.rekordy);
+  const przed = zapis.map(r => S.rek.get(r.id) ?? (r.id === 'kategorie' ? { ...r, lista: kategorie() } : { ...r, usun: 1 }));
+  zapisz(...zapis); rysuj();
+  navigator.storage?.persist?.();
+  powiedz(`Przywrócone: ${W.opisRekordow(wybrane)}.`, { n: 'Cofnij', fn: () => { zapisz(...przed.map(r => ({ ...r }))); rysuj(); } });
 }
 
 // ───────── Formularz produktu ─────────
@@ -483,6 +512,8 @@ ekran.addEventListener('click', async e => {
   if (akcje[a]) { const p = produkt(id); if (p) akcje[a](p, b); return; }
   if (a === 'wstecz' && stos.length > 1) { e.preventDefault(); history.back(); }
   if (a === 'wpis') poprawWpis(id);
+  if (a === 'eksport') { b.disabled = true; await eksportuj(); b.disabled = false; }
+  if (a === 'wczytaj-kopie') $('#plik-kopii').click();
   if (a === 'miesiac') { miesiac = b.dataset.m; rysuj(); (ekran.querySelector(`.slupki [data-m="${miesiac}"]`) ?? ekran.querySelector('[data-a=miesiac]'))?.focus({ preventScroll: true }); }
   if (a === 'mail') {
     b.disabled = true; powiedz('Wysyłam mail…');
@@ -512,6 +543,7 @@ ekran.addEventListener('input', e => {
 
 ekran.addEventListener('change', async e => {
   if (e.target.id === 'plik-zdjecia') return wybranoZdjecie(e.target);
+  if (e.target.id === 'plik-kopii') return odtworz(e.target);
   if (e.target.closest('#import')) return zmianaImportu(e.target);
   if (e.target.closest('#ustawienia-skanera')) {
     const f = Object.fromEntries(new FormData(e.target.form)), stan = $('#stan-czytnika');
