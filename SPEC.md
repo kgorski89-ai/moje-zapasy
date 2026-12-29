@@ -33,7 +33,7 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 27. **Nazwa sklepu z linku (29.12.2026)** powstaje z samego adresu, bez internetu: `sklep.sfd.pl` to „SFD”. Gdy inny produkt ma link do tej samej strony, obowiązuje jego nazwa. Nazwy wpisanej ręcznie link nie zmienia.
 28. **Ten sam sklep** rozpoznaje się bez wielkości liter, spacji, ogonków i końcówki adresu. Zapisuje się pisownia używana najczęściej, także przy imporcie.
 29. **Sklep produktu** to ten z karty, a gdy go nie ma – z linku, na końcu z ostatniego zakupu. Zakup w innym sklepie nie zmienia karty.
-30. **„Zamów razem”** jest w mailu, a nie w aplikacji. Pojawia się tylko dla sklepu, w którym i tak trzeba coś kupić. Dorzuca produkty kończące się w ciągu 6 tygodni (także te z zapasem) i wymienia te bez prognozy. Powód: w Zooart dostawa jest darmowa od 99 zł, więc drobiazgi opłaca się dokładać do karmy.
+30. **„Zamów razem”** jest w mailu i w aplikacji, pod „Kup teraz”. W mailu pojawia się dla sklepu, z którego coś jest na liście, a w aplikacji dla sklepu, z którego coś jest w „Kup teraz”. Dorzuca produkty kończące się w ciągu 6 tygodni (także te z zapasem) i wymienia te bez prognozy. Powód: w Zooart dostawa jest darmowa od 99 zł, więc drobiazgi opłaca się dokładać do karmy.
 
 ### Etapy
 

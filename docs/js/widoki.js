@@ -88,6 +88,23 @@ export function stanWysylki() {
   return '';
 }
 
+/** Pod „Kup teraz”: co jeszcze zamówić w tych samych sklepach. Podział jest ten sam co w mailu, ustala go Prognoza.razem(). */
+function zamowRazem(wszystkie) {
+  const teraz = x => x.w.status === 'kup';
+  if (!wszystkie.some(teraz)) return '';
+  const sklepyRazem = P.razem(wszystkie.map(x => ({ ...x, sklep: sklepProduktu(x.p) }))).filter(s => s.lista.some(teraz));
+  const nazwy = l => l.map(x => x.p.nazwa).join(', ');
+  const wiersz = ({ p, w }) => html`<li><a href="#/produkt/${p.id}"><b>${p.nazwa}</b><small>${opisStanu(w)}${w.dni > 1 && ` · ${w.dni} dni`}</small></a>
+    ${bezpiecznyLink(p.link) && html`<a class="pigulka" href="${p.link}" target="_blank" rel="noopener noreferrer" aria-label="Zamów: ${p.nazwa}">${ik('koszyk')}Zamów</a>`}</li>`;
+  const sklep = s => {
+    const dorzuc = [...s.lista.filter(x => !teraz(x)), ...s.dorzuc];
+    return html`<li class="razem-sklep"><h3>${s.sklep}</h3><p>Do kupienia teraz: ${nazwy(s.lista.filter(teraz))}</p>
+      ${dorzuc.length ? html`<p>Możesz dorzucić, bo skończy się w ciągu 6 tygodni:</p><ul>${dorzuc.map(wiersz)}</ul>` : ''}
+      ${s.sprawdz.length ? html`<p>Bez prognozy, sprawdź, ile zostało: ${nazwy(s.sprawdz)}</p>` : ''}</li>`;
+  };
+  return sklepyRazem.length ? html`<section class="razem"><h2 class="grupa">Zamów razem</h2><ul class="karty">${sklepyRazem.map(sklep)}</ul></section>` : '';
+}
+
 export function widokGlowny() {
   const wszystkie = produkty().map(p => ({ p, w: prognoza(p) }))
     .sort((a, b) => (a.w.dni ?? 1e9) - (b.w.dni ?? 1e9) || a.p.nazwa.localeCompare(b.p.nazwa, 'pl'));
@@ -99,7 +116,7 @@ export function widokGlowny() {
   return html`<header class="gora"><h1>Kończy się</h1></header>
     <div id="wysylka">${stanWysylki()}</div>
     ${prosby.length ? html`<ul class="karty">${prosby.map(prosba)}</ul>` : ''}
-    ${wszystkie.length ? [grupa('Kup teraz', 'kup'), grupa('Wkrótce', 'wkrotce'), grupa('Na później', 'ok'), grupa('Bez prognozy', 'nieznany')]
+    ${wszystkie.length ? [grupa('Kup teraz', 'kup'), zamowRazem(wszystkie), grupa('Wkrótce', 'wkrotce'), grupa('Na później', 'ok'), grupa('Bez prognozy', 'nieznany')]
       : html`<div class="pusto"><p>Dodaj pierwszy produkt, na przykład karmę albo kreatynę. Aplikacja policzy, kiedy się skończy, i przypomni o zakupie.</p><a class="guzik" href="#/nowy">Dodaj produkt</a>${!S.set.url ? html`<p><a href="#/ustawienia">Mam już dane w Arkuszu</a></p>` : ''}<p><a href="#/import">Wkleję historię zakupów z maili</a></p></div>`}`;
 }
 

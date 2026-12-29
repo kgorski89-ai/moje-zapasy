@@ -88,6 +88,11 @@ export default async function testy() {
   const el = document.createElement('div'); el.innerHTML = m.html; const blok = [...el.querySelectorAll('h2')].find(x => x.textContent === 'Zamów razem')?.nextElementSibling;
   ok('mail w HTML', [blok.querySelector('b').textContent, blok.textContent.includes('Z tej listy: Łosoś <b>, Jagnięcina'), [...blok.querySelectorAll('a')].map(a => a.textContent)], ['ZooArt', true, ['Sucha', 'Zamów', 'Zęby']]);
   ok('jeden produkt ze sklepu to nie podpowiedź', [t.includes('Kofeina'), sekcja(t).includes('SFD')], [true, false]);
+  // ── To samo na ekranie głównym, pod „Kup teraz”
+  await dzien('2027-01-20'); const razem = () => q('#ekran .razem')?.innerText.split('\n').map(x => x.trim()).filter(Boolean);
+  ok('aplikacja: zamów razem', razem(), ['Zamów razem', 'ZooArt', 'Do kupienia teraz: Łosoś <b>', 'Możesz dorzucić, bo skończy się w ciągu 6 tygodni:', 'Jagnięcina', 'Do 31 stycznia · 11 dni', 'Zamów', 'Sucha', 'Do 3 marca · 42 dni', 'Zamów', 'Bez prognozy, sprawdź, ile zostało: Zęby']);
+  ok('aplikacja: zaraz pod „Kup teraz”, z linkami', [q('.razem').previousElementSibling.className, qa('.razem li li a').map(a => a.getAttribute('href'))], ['g-kup', ['#/produkt/jagnie', 'https://zooart.com.pl/jagnie', '#/produkt/sucha', 'https://zooart.com.pl/sucha']]);
+  await dzien('2027-01-11'); ok('aplikacja: bez „Kup teraz” nie ma podpowiedzi', [Boolean(q('.g-wkrotce')), Boolean(q('.g-kup')), razem()], [true, false, undefined]);
   ok('nic na liście, więc bez podpowiedzi', sekcja(b(g.trescMaila_('2026-12-26').tekst)), undefined);
   D.zapisz({ ...D.produkt('jagnie'), parametry: [{ od: '', tryb: 'czas', szacunek: 8, naZapas: true }] }, { id: 'jz', typ: 'zdarzenie', pid: 'jagnie', rodzaj: 'stan', data: '2027-01-19', utw: 99, zapas: 2 }, { id: 'jo', typ: 'zdarzenie', pid: 'jagnie', rodzaj: 'otwarte', data: '2027-01-19', utw: 100 }); await Y.odRazu();
   ok('produkt, którego zapas starczy na ponad 2 tygodnie, można dorzucić', b(g.trescMaila_('2027-01-20').tekst).includes('· Jagnięcina.'), true);

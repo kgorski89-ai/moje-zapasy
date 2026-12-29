@@ -57,6 +57,7 @@ W Chrome na telefonie otwórz aplikację, potem **⋮ → Dodaj do ekranu głów
 
 - **Kupione** – jedno dotknięcie, gdy kupisz. Strzałka obok pozwala wpisać liczbę opakowań, cenę, datę i sklep.
 - **Stare już się skończyło** – gdy kupujesz przed końcem starego opakowania, nowe liczy się od końca starego. Dotknij tego przycisku, jeśli stare jest już puste.
+- **Zamów razem** – pod „Kup teraz”. Pokazuje, co jeszcze zamówić w tym samym sklepie: to, co skończy się w ciągu 6 tygodni, i to, co nie ma prognozy.
 - **Skończyło się** – na karcie produktu. Najbardziej poprawia prognozę.
 - **Kupuję na zapas** – dla produktów, które leżą i czekają, jak karma. Zużycie liczy się wtedy od otwarcia.
 - **Porównaj ceny** – otwiera Ceneo z wynikami dla nazwy produktu. Przycisk mają produkty z kodem kreskowym. Im dokładniejsza nazwa (marka, wielkość), tym trafniejsze wyniki.
@@ -249,6 +250,11 @@ Teraz ich nie ma. Porównanie możliwości jest w `SPEC.md`, w części „Propo
 - `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii, kopii, maila i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js`, `testy-maila.js`, `testy-sklepow.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.7 – 29.12.2026
+
+- „Zamów razem” także w aplikacji, pod „Kup teraz”.
+- `Kod.gs` bez zmian, zostaje wersja 0.5.
 
 ### 0.6 – 29.12.2026
 
