@@ -2,7 +2,21 @@
 
 Prywatna PWA na telefon z Androidem: liczy, kiedy skończy się produkt, i przypomina o zakupie. Folder i repozytorium nazywają się `moje-zapasy`. Czysty JavaScript (moduły ES), bez frameworka, kroku budowania i AI. Dane są w telefonie i w Arkuszu Google.
 
-Ogólne zasady dla wszystkich aplikacji: `../ZASADY_APLIKACJI.md`. Przeczytaj je przed większą zmianą. Ustalenia i zakres: `SPEC.md` (początek pliku ma pierwszeństwo przed resztą). Instrukcja dla Karola: `README.md`.
+Ustalenia i zakres: `SPEC.md` (początek pliku ma pierwszeństwo przed resztą). Instrukcja dla Karola: `README.md`.
+
+## Jak pracujemy
+
+Skrót z `../ZASADY_APLIKACJI.md`. Cały plik przeczytaj przed nową funkcją albo przebudową, przy drobiazgu wystarczy ten skrót.
+
+1. **Karol nie jest programistą.** Pisz po polsku i prosto, a czynności po jego stronie opisuj krok po kroku. Na komputerze nie ma Node.js, nie proponuj instalacji.
+2. **Najpierw zrozum.** Gdy prośbę da się odczytać na dwa sposoby, zadaj wszystkie pytania naraz. Przy błędzie potrzebujesz wiedzieć: jaka wersja, co Karol robi, co widzi i co powinno być.
+3. **Rób tylko to, o co prosi.** Własne pomysły zaproponuj na końcu. Brak odpowiedzi to nie zgoda.
+4. **Sprawdź podobne miejsca** (dodawanie i edycja, telefon i Arkusz, aplikacja i mail). Jeśli zmiana może dotyczyć też ich, zapytaj od razu, nie po publikacji.
+5. **Trzymaj podział plików.** Logika nie zna ekranu ani sieci, widoki nie zmieniają danych, kolory są zmiennymi w CSS. Zmiana działania i porządki to osobne zapisy w Gicie.
+6. **Po dwóch nieudanych poprawkach tego samego błędu przestań.** Zapisz, co już sprawdzono, i zaproponuj nową sesję.
+7. **Publikuj tylko, gdy w poleceniu jest „opublikuj”.** W innym razie zapytaj raz, na końcu.
+8. **Na koniec** uaktualnij ten plik (najwyżej 100 linii), nowe ustalenia zapisz w `SPEC.md` i podaj najwyżej 5 rzeczy do sprawdzenia na telefonie.
+9. **Oszczędzaj tokeny.** Czytaj fragmenty, nie całe pliki. Wyniki poleceń ogranicz do około 100 linii, zrzut ekranu rób tylko do oceny wyglądu. Po skończonej paczce zmian zaproponuj nową sesję.
 
 ## Gdzie co jest
 
