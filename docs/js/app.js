@@ -1,5 +1,6 @@
 import {
   S, wczytaj, zapisz, zapiszUstawienia, dzis, produkt, produkty, kategorie, parametry, prognoza, zdarzenia, noweId, noweZdarzenie, poprawnyKod, produktZKodem,
+  sklepProduktu, sklepZLinku, ujednolicSklep, uzupelnioneSklepy,
 } from './dane.js';
 import * as Y from './synchronizacja.js';
 import * as W from './widoki.js';
@@ -75,8 +76,10 @@ okno.addEventListener('click', e => {
   if (e.target.closest('[data-dodaj-date]')) { const d = $('#daty'); d.insertAdjacentHTML('beforeend', W.wierszHistorii().__html); d.lastElementChild.querySelector('input').focus(); return; }
   const usun = e.target.closest('[data-usun-date]');
   if (usun) return usun.closest('.para-dat').remove();
+  if (wybranoSklep(e)) return;
   zmienOKrok(e);
 });
+okno.addEventListener('input', e => { if (e.target.name === 'sklep') zaznaczSklep(e.target); });
 /** Przyciski − i + obok liczby. */
 function zmienOKrok(e) {
   const k = e.target.closest('[data-krok]');
@@ -109,7 +112,7 @@ const tekst = t => String(t ?? '').trim();
 const cofnijWpis = (...z) => ({ n: 'Cofnij', fn: () => { zapisz(...z.map(x => ({ ...S.rek.get(x.id), usun: 1 }))); rysuj(); } });
 
 function kup(p, dane = {}, opoznij) {
-  const z = noweZdarzenie(p.id, 'zakup', dzis(), { ile: 1, sklep: p.sklep || '', ...dane });
+  const z = noweZdarzenie(p.id, 'zakup', dzis(), { ile: 1, sklep: sklepProduktu(p), ...dane });
   zapisz(z);
   const w = prognoza(p);
   const wynik = w.naZapas ? (w.zapas ? `W zapasie: ${w.zapas}.` : '') : w.koniec ? `Starczy do ${W.data(w.koniec)}.` : '';
@@ -123,7 +126,7 @@ function kup(p, dane = {}, opoznij) {
 }
 
 const zFormularzaZakupu = f => ({
-  ile: naCalkowita(f.ile, 1, 99, 1), cena: naKwote(f.cena), data: f.data, sklep: tekst(f.sklep), stareKoniec: f.stareKoniec === 'on',
+  ile: naCalkowita(f.ile, 1, 99, 1), cena: naKwote(f.cena), data: f.data, sklep: ujednolicSklep(f.sklep), stareKoniec: f.stareKoniec === 'on',
 });
 
 async function kupSzczegolowo(p) {
@@ -329,7 +332,7 @@ function startowe(form, f, p) {
   if (zakup) {
     // Gdy są też daty wcześniejszych zakupów, ten jest po prostu ostatnim z nich i zamyka poprzedni cykl.
     const hist = zHistorii.some(z => z.rodzaj === 'zakup') && !(otwarte && otwarte < zakup);
-    dodaj('zakup', zakup, { ile, cena: naKwote(f.cena), sklep: tekst(f.sklep), ...(hist && { hist }) });
+    dodaj('zakup', zakup, { ile, cena: naKwote(f.cena), sklep: ujednolicSklep(f.sklep), ...(hist && { hist }) });
   }
   if (otwarte) dodaj('otwarte', otwarte, { obecne: true });
   // Dane z tego formularza są pewniejsze niż to samo wpisane w historii.
@@ -340,6 +343,43 @@ function startowe(form, f, p) {
 function bladKodu(kod) {
   if (!kod || poprawnyKod(kod)) return '';
   return /^(\d{8}|\d{12,13})$/.test(kod) ? 'Ostatnia cyfra się nie zgadza – sprawdź numer.' : 'Kod kreskowy ma 8, 12 albo 13 cyfr.';
+}
+
+// ───────── Sklep: wybór z użytych i nazwa z linku ─────────
+
+/** Podświetla na liście sklep, który jest w polu, a podpowiedź czyści, bo dotyczyła poprzedniej treści. */
+function zaznaczSklep(pole, podpowiedz = '') {
+  const cale = pole.closest('.pole-sklepu'), klucz = P.kluczSklepu(pole.value);
+  cale.querySelectorAll('[data-sklep]').forEach(b => b.setAttribute('aria-pressed', String(P.kluczSklepu(b.dataset.sklep) === klucz)));
+  cale.querySelector('[data-info-sklep]').textContent = podpowiedz;
+}
+
+function wybranoSklep(e) {
+  const b = e.target.closest('[data-sklep]');
+  if (!b) return false;
+  const pole = b.closest('.pole-sklepu').querySelector('input');
+  pole.value = b.getAttribute('aria-pressed') === 'true' ? '' : b.dataset.sklep;
+  zaznaczSklep(pole);
+  return true;
+}
+
+/** Wpisuje sklep z linku, ale nigdy nie zmienia tego, co wpisałeś sam. */
+function wpisanoLink(form) {
+  const pole = form.elements.sklep, nazwa = sklepZLinku(form.elements.link.value), teraz = P.kluczSklepu(pole.value);
+  if (!teraz || teraz === P.kluczSklepu(form.dataset.sklepZLinku)) {
+    pole.value = nazwa; form.dataset.sklepZLinku = nazwa;
+    zaznaczSklep(pole, nazwa && 'Nazwa z linku. Możesz ją zmienić.');
+  } else zaznaczSklep(pole, nazwa && teraz !== P.kluczSklepu(nazwa) ? `Ten link prowadzi do sklepu ${nazwa}. Zostawiam Twoją nazwę.` : '');
+}
+
+/** Jednorazowo: produkty sprzed wersji 0.6 mają linki, ale nie mają sklepu. Najpierw pobieramy zmiany z Arkusza, żeby ich nie nadpisać. */
+async function uzupelnijSklepy() {
+  if (S.set.sklepyZLinkow || (S.set.url && (Y.stan.blad || Y.stan.trwa))) return;
+  await zapiszUstawienia({ sklepyZLinkow: 1 });
+  const nowe = uzupelnioneSklepy(), przed = nowe.map(p => p.id);
+  if (!nowe.length) return;
+  zapisz(...nowe); odswiez();
+  powiedz(`Uzupełniłem sklep z linku w produktach: ${nowe.length}.`, { n: 'Cofnij', fn: () => { zapisz(...przed.map(id => ({ ...S.rek.get(id), sklep: '' }))); rysuj(); } });
 }
 
 // ───────── Kod kreskowy i nazwa z otwartych baz ─────────
@@ -457,7 +497,7 @@ function zapiszFormularz(form) {
   if (link && !/^https?:\/\//i.test(link)) link = `https://${link}`;
   if (link && !URL.canParse(link)) return stop('link', 'Ten link jest niepoprawny. Skopiuj go z paska adresu w przeglądarce.');
 
-  const wspolne = { nazwa: tekst(f.nazwa), kategoria: f.kategoria, sklep: tekst(f.sklep), link, ean: kod, przypomnij: naCalkowita(f.przypomnij, 0, 365, 7), notatka: tekst(f.notatka) };
+  const wspolne = { nazwa: tekst(f.nazwa), kategoria: f.kategoria, sklep: ujednolicSklep(f.sklep), link, ean: kod, przypomnij: naCalkowita(f.przypomnij, 0, 365, 7), notatka: tekst(f.notatka) };
   if (p) {
     zapisz({ ...p, ...wspolne, parametry: noweParametry(p, nowe, f) }, ...rekordZdjecia(form, p.id));
     powiedz('Zapisano zmiany.');
@@ -504,6 +544,7 @@ const zapiszKategorie = lista => zapisz({ ...(S.rek.get('kategorie') ?? { id: 'k
 // ───────── Obsługa dotyku ─────────
 
 ekran.addEventListener('click', async e => {
+  if (wybranoSklep(e)) return;
   const b = e.target.closest('[data-a]');
   if (!b) return zmienOKrok(e);
   const { a, id } = b.dataset;
@@ -538,6 +579,8 @@ ekran.addEventListener('input', e => {
   $('#blad-formularza').textContent = '';
   if (e.target.name === 'ean') wpisanoKod(e.target);
   if (e.target.name === 'jednostka') dopasujJednostkeDawki(e.target.form);
+  if (e.target.name === 'link') wpisanoLink(e.target.form);
+  if (e.target.name === 'sklep') zaznaczSklep(e.target);
   dopasujFormularz();
 });
 
@@ -606,7 +649,7 @@ document.addEventListener('visibilitychange', async () => {
 try {
   await wczytaj();
   przejscie();
-  Y.odRazu();
+  Y.odRazu().then(uzupelnijSklepy);
 } catch (e) {
   ekran.textContent = `Nie mogę otworzyć pamięci telefonu (${e?.message ?? e}). Sprawdź, czy to nie karta incognito.`;
 }

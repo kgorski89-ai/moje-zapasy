@@ -27,6 +27,7 @@ async function wyslij(akcja, dane, { url, klucz }) {
 const skryptOd = wersja => { const [a, b] = String(S.set.skrypt ?? '0.0').split('.').map(Number); return a > 0 || b >= wersja; };
 const umieZdjecia = () => skryptOd(2);
 export const umieMail = () => skryptOd(4);
+export const umieRazem = () => skryptOd(5);
 const zdjecie = id => S.rek.get(id)?.typ === 'zdjecie';
 export const doWyslania = () => [...S.kolejka].filter(id => S.rek.has(id) && (!zdjecie(id) || umieZdjecia()));
 export const wstrzymaneZdjecia = () => (S.set.skrypt && !umieZdjecia() ? [...S.kolejka].filter(zdjecie).length : 0);

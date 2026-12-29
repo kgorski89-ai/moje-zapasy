@@ -128,7 +128,7 @@ export default async function testy() {
   g.staryskrypt = false; await Y.odRazu();
   ok('nowy skrypt: zdjęcie wysłane', [S.kolejka.size, g.wiersze('Zdjęcia').length, g.wiersze('Zdjęcia')[0][0], Boolean(q('#polaczono .uwaga'))], [0, 1, 'Kreatyna', false]);
   ok('wszystko w Arkuszu', [S.kolejka.size, g.wiersze('Produkty').length, g.wiersze('Zdarzenia').length], [0, 2, [...S.rek.values()].filter(r => r.typ === 'zdarzenie').length]);
-  ok('czytelny wiersz zakupu', g.wiersze('Zdarzenia').find(x => x[4] === 189.5).slice(0, 7), ['2026-12-01', 'Karma <b>sucha</b>', 'Kupione', 2, 189.5, 379, '']);
+  ok('czytelny wiersz zakupu', g.wiersze('Zdarzenia').find(x => x[4] === 189.5).slice(0, 7), ['2026-12-01', 'Karma <b>sucha</b>', 'Kupione', 2, 189.5, 379, 'Sklep']);
   ok('kod kreskowy jako tekst', g.wiersze('Produkty')[0][8], '5900512300108');
 
   // ── Zapis w chwili, gdy po powrocie do aplikacji dane wczytują się od nowa

@@ -112,6 +112,35 @@ export function prognoza(p) {
 
 export const ostatniaCena = pid => P.ostatniaCena(zdarzenia(pid));
 
+// ───────── Sklepy ─────────
+
+/** Sklepy, których już użyto, od najczęstszego. Nazwa zapisana na kilka sposobów jest raz, w najczęstszej pisowni. */
+export function sklepy() {
+  if (pamiec.has('sklepy')) return pamiec.get('sklepy');
+  const wg = new Map();
+  for (const r of S.rek.values()) {
+    if (!r.sklep || r.usun || (r.typ === 'zdarzenie' && !produkt(r.pid))) continue;
+    const k = P.kluczSklepu(r.sklep), s = wg.get(k) ?? wg.set(k, { ile: 0, pisownie: new Map() }).get(k);
+    s.ile++;
+    s.pisownie.set(r.sklep, (s.pisownie.get(r.sklep) ?? 0) + 1);
+  }
+  const najczestsza = m => [...m].reduce((a, b) => (b[1] > a[1] ? b : a))[0];
+  pamiec.set('sklepy', [...wg.values()].sort((a, b) => b.ile - a.ile).map(s => najczestsza(s.pisownie)));
+  return pamiec.get('sklepy');
+}
+
+/** Sklep wpisany inaczej niż zwykle dostaje znaną już nazwę. Nowa nazwa zostaje bez zmian. */
+export function ujednolicSklep(nazwa) {
+  const t = String(nazwa ?? '').trim().replace(/\s+/g, ' '), k = P.kluczSklepu(t);
+  return (t && sklepy().find(s => P.kluczSklepu(s) === k)) || t;
+}
+
+export const sklepZLinku = link => ujednolicSklep(P.sklepZLinku(link, produkty()));
+export const sklepProduktu = p => ujednolicSklep(P.sklepProduktu(p, zdarzenia(p.id), produkty()));
+
+/** Produkty z linkiem, ale bez sklepu, z nazwą uzupełnioną z linku. Niczego nie zapisuje. */
+export const uzupelnioneSklepy = () => produkty().filter(p => !p.sklep && p.link).map(p => ({ ...p, sklep: sklepZLinku(p.link) })).filter(p => p.sklep);
+
 export function noweZdarzenie(pid, rodzaj, data, reszta = {}) {
   return { id: noweId(), typ: 'zdarzenie', pid, rodzaj, data, utw: Date.now(), ...reszta };
 }

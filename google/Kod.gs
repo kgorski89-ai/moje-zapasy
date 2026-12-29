@@ -1,5 +1,5 @@
 /**
- * ZAKUPY CYKLICZNE – część w Arkuszu Google (wersja 0.4)
+ * ZAKUPY CYKLICZNE – część w Arkuszu Google (wersja 0.5)
  *
  * Wklej ten plik w: Arkusz → Rozszerzenia → Apps Script (plik Kod.gs). Instrukcja krok po kroku: README.md.
  *
@@ -8,7 +8,7 @@
  * W soboty wysyła mail z listą zakupów. Niczego nie kasuje: usunięte wpisy mają znacznik „tak” w kolumnie „Usunięte”.
  * Klucz dostępu jest we właściwościach skryptu, a nie w tym pliku.
  */
-const WERSJA = '0.4';
+const WERSJA = '0.5';
 const ADRES_APLIKACJI = 'https://kgorski89-ai.github.io/moje-zapasy/';
 const STREFA = 'Europe/Warsaw';
 
@@ -237,18 +237,37 @@ function kiedyKoniec_(w, dzis) {
   return 'Do ' + data_(w.koniec, dzis) + ', zostało ' + dni_(w.dni);
 }
 
+// Podpowiedzi, co zamówić razem w jednym sklepie. Co do nich trafia, ustala Prognoza.razem().
+const RAZEM = 'Zamów razem', DORZUC = 'Możesz dorzucić, bo skończy się w ciągu 6 tygodni:', SPRAWDZ = 'Bez prognozy, sprawdź, ile zostało: ';
+const nazwy_ = l => l.map(x => x.p.nazwa).join(', ');
+const zamow_ = x => (/^https?:\/\//i.test(x.link || '') ? x.link : '');
+
+function razemTekst_(s, dzis) {
+  return ['– ' + s.sklep + ', z tej listy: ' + nazwy_(s.lista)]
+    .concat(s.dorzuc.length ? ['  ' + DORZUC] : [], s.dorzuc.map(x => '  · ' + x.p.nazwa + '. ' + kiedyKoniec_(x.w, dzis) + (zamow_(x) ? '\n    Zamów: ' + zamow_(x) : '')))
+    .concat(s.sprawdz.length ? ['  ' + SPRAWDZ + nazwy_(s.sprawdz)] : []).join('\n');
+}
+
+function razemHtml_(s, dzis, nazwa, guzik) {
+  const akapit = t => '<p style="margin:10px 0 0">' + t + '</p>';
+  return '<div style="padding:12px 0;border-top:1px solid #d3d7de"><b style="font-size:17px">' + esc_(s.sklep) + '</b><br>Z tej listy: ' + esc_(nazwy_(s.lista)) +
+    (s.dorzuc.length ? akapit(DORZUC) + s.dorzuc.map(x => akapit(nazwa(x.p) + '<br>' + esc_(kiedyKoniec_(x.w, dzis)) + (zamow_(x) ? '<br>' + guzik('Zamów', zamow_(x)) : ''))).join('') : '') +
+    (s.sprawdz.length ? akapit(SPRAWDZ + s.sprawdz.map(x => nazwa(x.p)).join(', ')) : '') + '</div>';
+}
+
 /** Treść maila na dany dzień. Niczego nie zapisuje. */
 function trescMaila_(dzis) {
   const dane = wczytaj_('produkt'), linki = linkiZArkusza_(dane), zdarzenia = {}, sumowane = [];
   wczytaj_('zdarzenie').rekordy.forEach(z => { if (!z.usun) (zdarzenia[z.pid] = zdarzenia[z.pid] || []).push(z); });
-  const pozycje = dane.rekordy.filter(p => !p.usun).map(p => {
+  const produkty = dane.rekordy.filter(p => !p.usun).map(p => (p.id in linki ? Object.assign({}, p, { link: linki[p.id] }) : p));
+  const pozycje = produkty.map(p => {
     const z = zdarzenia[p.id] || [];
     sumowane.push.apply(sumowane, z);
-    return { p: p, w: Prognoza.policz(p, z, dzis), link: p.id in linki ? linki[p.id] : p.link, cena: Prognoza.ostatniaCena(z) };
+    return { p: p, w: Prognoza.policz(p, z, dzis), link: p.link, cena: Prognoza.ostatniaCena(z), sklep: Prognoza.sklepProduktu(p, z, produkty) };
   }).sort((a, b) => ileDni_(a) - ileDni_(b) || (a.p.nazwa < b.p.nazwa ? -1 : 1));
   const grupy = [['Kup teraz', 'kup', '#fbdcd7', '#8f1d13'], ['Wkrótce', 'wkrotce', '#fce9b8', '#6b4500']]
     .map(g => ({ tytul: g[0], tlo: g[2], kolor: g[3], lista: pozycje.filter(x => x.w.status === g[1] && Prognoza.doMaila(x.w)) })).filter(g => g.lista.length);
-  const lista = grupy.reduce((l, g) => l.concat(g.lista), []), prosby = pozycje.filter(x => x.w.prosba);
+  const lista = grupy.reduce((l, g) => l.concat(g.lista), []), prosby = pozycje.filter(x => x.w.prosba), razem = Prognoza.razem(pozycje);
   const wydane = Prognoza.suma(sumowane, Prognoza.dodaj(dzis, -27), dzis);
 
   const nic = 'W tym tygodniu nic nie musisz kupować', krotko = n => { const t = n.replace(/\s+/g, ' '); return t.length > 40 ? t.slice(0, 39).trim() + '…' : t; };
@@ -260,6 +279,7 @@ function trescMaila_(dzis) {
   const przyciski = x => [/^https?:\/\//i.test(x.link || '') && ['Zamów', x.link], x.p.ean && ['Porównaj ceny', ceneo_(x.p.nazwa)]].filter(Boolean);
 
   const tekst = (lista.length ? grupy.map(g => g.tytul.toUpperCase() + '\n' + g.lista.map(x => ['– ' + x.p.nazwa, kiedyKoniec_(x.w, dzis), cena(x)].concat(przyciski(x).map(b => b[0] + ': ' + b[1])).filter(Boolean).join('\n  ')).join('\n')) : [nic + '.'])
+    .concat(razem.length ? [RAZEM.toUpperCase() + '\n' + razem.map(s => razemTekst_(s, dzis)).join('\n')] : [])
     .concat(prosby.length ? ['DO POTWIERDZENIA\n' + prosby.map(x => '– ' + x.p.nazwa + '\n  ' + pytanie(x) + '\n  ' + adres(x.p)).join('\n')] : [])
     .concat([wydatki, 'Aplikacja: ' + ADRES_APLIKACJI]).join('\n\n');
 
@@ -271,6 +291,7 @@ function trescMaila_(dzis) {
     (przyciski(x).length ? '<br>' + przyciski(x).map(b => guzik(b[0], b[1])).join('') : '') + '</td></tr>';
   const html = '<div style="max-width:560px;margin:0 auto;padding:8px;font-family:Roboto,Arial,sans-serif;font-size:16px;line-height:1.45;color:#16191d">' +
     (lista.length ? grupy.map(g => h2(g.tytul) + '<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:16px;line-height:1.45">' + g.lista.map(x => wiersz(x, g)).join('') + '</table>').join('') : '<p style="font-size:19px;font-weight:bold;margin:16px 0">' + nic + '.</p>') +
+    (razem.length ? h2(RAZEM) + razem.map(s => razemHtml_(s, dzis, nazwa, guzik)).join('') : '') +
     (prosby.length ? h2('Do potwierdzenia') + prosby.map(x => '<p style="margin:0;padding:12px 0;border-top:1px solid #d3d7de">' + nazwa(x.p) + '<br>' + esc_(pytanie(x)) + '<br>' + guzik('Odpowiedz w aplikacji', adres(x.p)) + '</p>').join('') : '') +
     '<p style="margin:26px 0 0;padding-top:14px;border-top:1px solid #d3d7de">' + esc_(wydatki) + '</p>' +
     '<p style="margin:14px 0"><a href="' + ADRES_APLIKACJI + '" style="color:#1f3bb3;font-weight:bold">Otwórz aplikację</a></p></div>';
@@ -444,6 +465,7 @@ var Prognoza = (function () {
   var WKROTCE = 14;       // żółty status: tyle dni lub mniej
   var ILE_CYKLI = 5;      // z tylu ostatnich cykli liczymy średnią
   var DOPYTAJ_ZA = 3;     // po „Jeszcze nie” pytamy znowu za tyle dni
+  var DORZUC = 42;        // do zamówienia w tym samym sklepie dorzucamy to, co skończy się w ciągu tylu dni
   var MIARY = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000], 'szt.': ['szt.', 1], tabletki: ['tabletki', 1], porcje: ['porcje', 1] };
   var OKRESY = { tydzien: 7, miesiac: 365 / 12 };
 
@@ -806,8 +828,70 @@ var Prognoza = (function () {
     }, null);
   }
 
-  // Do maila idzie to, co widać w „Kup teraz” i „Wkrótce”, poza produktami z zapasem.
-  function doMaila(w) { return w.status === 'kup' || (w.status === 'wkrotce' && !(w.naZapas && w.zapas)); }
+  // Do maila idzie to, co widać w „Kup teraz” i „Wkrótce”, także z zapasem. Mail jest raz w tygodniu, a ostatnie
+  // opakowanie z zapasu może starczyć na 3 dni, więc czekanie, aż zapas się skończy, dawało przypomnienie po czasie.
+  function doMaila(w) { return w.status === 'kup' || w.status === 'wkrotce'; }
 
-  return { policz: policz, kwota: kwota, suma: suma, ostatniaCena: ostatniaCena, doMaila: doMaila, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
+  // ───────── Sklepy: te same reguły w aplikacji i w skrypcie Google ─────────
+
+  /** Najważniejsza część adresu: „https://sklep.sfd.pl/x” to „sfd”, „zooart.com.pl” to „zooart”. */
+  function domena(link) {
+    var m = /^(?:https?:\/\/)?((?:[^\/?#:@\s.]+\.)+[a-z][a-z0-9-]+)(?:[\/?#:]|$)/i.exec(String(link || '').trim());
+    if (!m) return '';
+    var c = m[1].toLowerCase().split('.'), n = c.length;
+    var dwuczlonowa = n > 2 && c[n - 1].length === 2 && /^(com|co|net|org|edu|gov|info|biz|sklep|shop|waw)$/.test(c[n - 2]);
+    return c[n - (dwuczlonowa ? 3 : 2)];
+  }
+
+  /** Nazwy porównujemy bez wielkości liter, spacji, ogonków i końcówki adresu: „zooart.pl” to ten sam sklep co „Zooart”. */
+  function kluczSklepu(nazwa) {
+    var t = String(nazwa || '').trim().toLowerCase();
+    if (/^\S+\.(pl|com|eu|net|org|shop|store|de|cz|uk)(\/\S*)?$/.test(t)) t = domena(t) || t;
+    return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^\p{L}\p{N}]+/gu, '') || t;
+  }
+
+  function wielkaLitera(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  /** Nazwa sklepu z adresu. Gdy inny produkt ma już link do tej strony, bierzemy nazwę, którą ma tam wpisaną. */
+  function sklepZLinku(link, produkty) {
+    var d = domena(link), ile = Object.create(null), znana = '';
+    if (!d || d.indexOf('xn--') === 0) return '';
+    (produkty || []).forEach(function (p) {
+      if (p.usun || !p.sklep || domena(p.link) !== d) return;
+      ile[p.sklep] = (ile[p.sklep] || 0) + 1;
+      if (!znana || ile[p.sklep] > ile[znana]) znana = p.sklep;
+    });
+    if (znana) return znana;
+    if (d.length < 4 && d.indexOf('-') < 0) return d.toUpperCase();
+    var slowa = d.split('-');
+    return slowa.every(function (s) { return s.length > 2; }) ? slowa.map(wielkaLitera).join(' ') : wielkaLitera(d);
+  }
+
+  /** Gdzie kupuję ten produkt: sklep z karty, a gdy go nie ma – z linku, na końcu z ostatniego zakupu. */
+  function sklepProduktu(p, zdarzenia, produkty) {
+    var ostatni = zdarzenia.reduce(function (m, z) {
+      return z.usun || z.rodzaj !== 'zakup' || !z.sklep || (m && (m.data > z.data || (m.data === z.data && (m.utw || 0) > (z.utw || 0)))) ? m : z;
+    }, null);
+    return p.sklep || sklepZLinku(p.link, produkty) || (ostatni ? ostatni.sklep : '');
+  }
+
+  /**
+   * Co zamówić razem. Pozycje: [{ w: prognoza, sklep, ... }]. Zwraca tylko sklepy, w których i tak trzeba coś kupić:
+   *   lista – to, co jest w mailu;  dorzuc – skończy się w ciągu 6 tygodni;  sprawdz – bez prognozy
+   */
+  function razem(pozycje) {
+    var sklepy = [], wg = Object.create(null);
+    pozycje.forEach(function (x) {
+      var k = kluczSklepu(x.sklep), s = wg[k];
+      if (!k) return;
+      if (!s) sklepy.push(s = wg[k] = { sklep: x.sklep, lista: [], dorzuc: [], sprawdz: [] });
+      if (doMaila(x.w)) s.lista.push(x);
+      else if (x.w.dni === null) s.sprawdz.push(x);
+      else if (x.w.dni <= DORZUC) s.dorzuc.push(x);
+    });
+    return sklepy.filter(function (s) { return s.lista.length && s.lista.length + s.dorzuc.length + s.sprawdz.length > 1; });
+  }
+
+  return { domena: domena, kluczSklepu: kluczSklepu, sklepZLinku: sklepZLinku, sklepProduktu: sklepProduktu, razem: razem,
+    policz: policz, kwota: kwota, suma: suma, ostatniaCena: ostatniaCena, doMaila: doMaila, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
 })();

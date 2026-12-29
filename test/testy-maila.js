@@ -14,7 +14,7 @@ export default async function testy() {
   const pobierz = async u => (await fetch(u)).text();
   const kod = await pobierz('/google/Kod.gs'), prognoza = await pobierz('/js/prognoza.js');
   ok('Kod.gs ma aktualną kopię prognozy', kod.endsWith(prognoza), true);
-  ok('wersja skryptu', kod.match(/const WERSJA = '(.+?)'/)[1], '0.4');
+  ok('wersja skryptu', kod.match(/const WERSJA = '(.+?)'/)[1], '0.5');
 
   // ── Produkty: scenariusz 6, sobota 27.02.2027
   let nr = 0;
@@ -37,7 +37,7 @@ export default async function testy() {
   await Y.polacz(`${location.origin}/exec`, g.wl.get('klucz'), { nazwa: 'A', url: 'https://docs.google.com/x', wersja: '0.4', mail: '' });
   ok('dane w Arkuszu', S.kolejka.size, 0);
   const m = g.trescMaila_(SOB), okno = document.createElement('div'); okno.innerHTML = m.html;
-  ok('temat', m.temat, 'Kończy się: Kreatyna <b>, Leki psa, Karma i jeszcze 1');
+  ok('temat', m.temat, 'Kończy się: Kreatyna <b>, Leki psa, Karma i jeszcze 2');
   ok('tekst maila', b(m.tekst), `KUP TERAZ
 – Kreatyna <b>
   Skończyło się 25 lutego
@@ -52,6 +52,8 @@ WKRÓTCE
   Ostatnio 189,50 zł (1 grudnia 2026)
   Zamów: https://sklep.example/karma?a=1&b=2
   Porównaj ceny: https://www.ceneo.pl/;szukaj-Karma
+– Żel
+  Do 8 marca, zostało 9 dni
 – Filtr
   Do 12 marca, zostało 13 dni
   Ostatnio 20,00 zł (31 stycznia)
@@ -65,12 +67,12 @@ DO POTWIERDZENIA
 Wydatki z ostatnich 4 tygodni: 158,90 zł
 
 Aplikacja: https://kgorski89-ai.github.io/moje-zapasy/`);
-  ok('dni w ramkach', [...okno.querySelectorAll('tr')].map(x => [x.querySelector('a').textContent, x.querySelector('b').textContent]), [['Kreatyna <b>', '0'], ['Leki psa', '22'], ['Karma', '8'], ['Filtr', '13']]);
+  ok('dni w ramkach', [...okno.querySelectorAll('tr')].map(x => [x.querySelector('a').textContent, x.querySelector('b').textContent]), [['Kreatyna <b>', '0'], ['Leki psa', '22'], ['Karma', '8'], ['Żel', '9'], ['Filtr', '13']]);
   ok('link „Zamów” bez zmian', [...okno.querySelectorAll('a')].find(x => x.textContent === 'Zamów').href, 'https://sklep.example/karma?a=1&b=2');
   await dzien(SOB);
   const naEkranie = s => qa(`.g-${s} .karta strong`).map(x => x.textContent).toSorted();
   ok('to samo „Kup teraz” co w aplikacji', naEkranie('kup'), ['Kreatyna <b>', 'Leki psa']);
-  ok('„Wkrótce” bez produktu z zapasem', [naEkranie('wkrotce'), D.prognoza(D.produkt('zel')).zapas], [['Filtr', 'Karma', 'Żel'], 1]);
+  ok('„Wkrótce” takie jak w aplikacji, także z zapasem', [naEkranie('wkrotce'), D.prognoza(D.produkt('zel')).zapas], [['Filtr', 'Karma', 'Żel'], 1]);
   ok('adres Ceneo jak w aplikacji', b(m.tekst).includes(C.adresCeneo('Karma')), true);
 
   // ── Tydzień bez zakupów i pusta lista

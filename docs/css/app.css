@@ -119,6 +119,9 @@ fieldset .pole input, fieldset .pole select { background: var(--tlo); }
 .pole input:focus-visible, .pole select:focus-visible, .pole textarea:focus-visible { outline-offset: 0; border-radius: 12px; }
 .podpowiedz { font-size: 14px; color: var(--cichy); margin: -6px 0 12px; }
 .podpowiedz:empty { display: none; }
+.uzyte-sklepy { display: flex; flex-wrap: wrap; gap: 8px; margin: -4px 0 14px; }
+.uzyte-sklepy .pigulka { min-height: 48px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.uzyte-sklepy [aria-pressed=true] { background: var(--akcent); color: var(--na-akcencie); }
 .wynik { color: var(--tekst); font-weight: 650; font-size: 15px; }
 .dwa { display: grid; grid-template-columns: 1fr 124px; gap: 10px; align-items: end; }
 .dwa .pole { min-width: 0; }

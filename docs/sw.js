@@ -2,7 +2,7 @@
 // Pod tym samym adresem działają też inne aplikacje. Dlatego ruszamy tylko własne pamięci („zakupy-…”),
 // a gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
 // Zapasowego czytnika kodów (js/zxing, 1 MB) nie ma na liście: zapamięta się przy pierwszym użyciu.
-const PAMIEC = 'zakupy-0.5';
+const PAMIEC = 'zakupy-0.6';
 const PLIKI = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
   ...['prognoza', 'app', 'widoki', 'html', 'dane', 'synchronizacja', 'config', 'skaner', 'bazy', 'zdjecia', 'historia', 'wydatki', 'xlsx', 'kopia'].map(n => `js/${n}.js`)];
 

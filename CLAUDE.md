@@ -25,8 +25,8 @@ Najpierw znajdź miejsce wyszukiwaniem, potem czytaj tylko ten fragment. Pliki `
 | Plik | Co w nim jest | Kiedy tu zajrzeć |
 |---|---|---|
 | `docs/js/config.js` | numer wersji, kategorie, jednostki, okresy dawki, adres Ceneo | nowa wersja, listy |
-| `docs/js/prognoza.js` | czysta logika prognozy, dostępna jako `globalThis.Prognoza` | kiedy coś się skończy |
-| `docs/js/dane.js` | IndexedDB: rekordy, kolejka, ustawienia (`S`) | zapis i odczyt, nowe pole |
+| `docs/js/prognoza.js` | czysta logika prognozy, nazw sklepów i „Zamów razem”, dostępna jako `globalThis.Prognoza` | kiedy coś się skończy, sklepy |
+| `docs/js/dane.js` | IndexedDB: rekordy, kolejka, ustawienia (`S`), lista użytych sklepów | zapis i odczyt, nowe pole |
 | `docs/js/synchronizacja.js` | wysyłka do Arkusza w tle, ponawianie, klucz | połączenie z Arkuszem |
 | `docs/js/widoki.js` | HTML ekranów i okien (`widok…`, `okno…`), nie zmienia danych | treść i układ ekranu |
 | `docs/js/app.js` | nawigacja, formularz, reakcje na dotknięcia, dymek z „Cofnij” | działanie przycisków |
@@ -38,7 +38,7 @@ Najpierw znajdź miejsce wyszukiwaniem, potem czytaj tylko ten fragment. Pliki `
 | `docs/js/html.js` | bezpieczne wstawianie tekstu, ikony | nowa ikona |
 | `docs/css/app.css` | wygląd; kolory jasne i ciemne są zmiennymi na początku | styl |
 | `docs/sw.js` | praca bez internetu | nowy plik w `docs/` |
-| `google/Kod.gs` | skrypt Arkusza: menu, klucz, zapis, cotygodniowy mail | Arkusz i mail |
+| `google/Kod.gs` | skrypt Arkusza: menu, klucz, zapis, cotygodniowy mail z „Zamów razem” | Arkusz i mail |
 | `test/` | testy, udawany aparat i Google, `serwer.py` | po każdej zmianie |
 
 ## Testy
@@ -47,7 +47,7 @@ Uruchom `python test/serwer.py 8766`, otwórz `http://localhost:8766` i wykonaj 
 
 ```js
 const r = [];
-for (const t of ['prognozy', 'aplikacji', 'historii', 'maila', 'kopii', 'skanera']) {
+for (const t of ['prognozy', 'aplikacji', 'historii', 'maila', 'kopii', 'sklepow', 'skanera']) {
   const w = await (await import(`/test/testy-${t}.js`)).default(), b = w.filter(x => !x.startsWith('OK'));
   r.push(`${t}: ${w.length - b.length} z ${w.length}`, ...b);
 }
@@ -56,7 +56,7 @@ r
 
 Testy czyszczą dane podglądu, tylko na localhost. Nowa funkcja i naprawiony błąd dostają test. Prawdziwy aparat i konto Google sprawdza Karol.
 
-Testy skanera zależą od czasu, więc karta musi być widoczna. W zasłoniętym podglądzie potrafią nie przejść mimo sprawnej aplikacji: powtórz je w widocznym oknie albo w Chrome uruchomionym z `--headless=new`.
+Testy skanera zależą od czasu, więc karta musi być widoczna. W zasłoniętym podglądzie potrafią nie przejść mimo sprawnej aplikacji: powtórz je w widocznym oknie albo w Chrome uruchomionym z `--headless=new`. To samo dotyczy testów historii i kopii (okna).
 
 ## Publikacja
 

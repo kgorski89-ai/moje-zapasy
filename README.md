@@ -76,6 +76,8 @@ Wszystko działa bez internetu. Zmiany czekają w telefonie i wysyłają się sa
 
 Przy produkcie, który już jest na liście, kolejne zakupy wpisujesz strzałką obok **Kupione**.
 
+**Sklep** – po wklejeniu linku nazwa wpisuje się sama, na przykład `zooart.com.pl` to „Zooart”. Możesz ją zmienić, wpisać inną albo dotknąć jednego ze sklepów pod polem. Ta sama nazwa wpisana inaczej („zooart”, „zooart.pl”) zapisze się tak jak dotychczas. Przy „Kupione” podstawia się sklep z karty produktu, a gdy go nie ma – ten z ostatniego zakupu.
+
 Gdy kupujesz kilka opakowań produktu, którego zużycia nie znasz, włącz **Kupuję na zapas**. Wtedy każde opakowanie liczy się osobno. Bez tego „Skończyło się” oznacza, że skończyły się wszystkie.
 
 ## Skaner kodów
@@ -114,7 +116,8 @@ Włączasz go raz, na komputerze:
 - **Wyślij mi ją teraz** – w Ustawieniach aplikacji. To samo robi w Arkuszu polecenie „Wyślij cotygodniowy mail teraz”.
 - **Wyłączenie** – w Arkuszu **Zakupy cykliczne → Wyłącz cotygodniowy mail**.
 - Mail zna tylko to, co dotarło do Arkusza. Zmiany zrobione bez internetu dołączą, gdy telefon je wyśle.
-- Produkty z zapasem nie trafiają do maila.
+- Lista obejmuje to samo, co „Kup teraz” i „Wkrótce” w aplikacji. Produkt z zapasem trafia do niej, gdy cały zapas skończy się w ciągu 2 tygodni.
+- **Zamów razem** – gdy coś z listy kupujesz w sklepie, w którym masz też inne produkty, mail podpowie, co zamówić przy okazji: to, co skończy się w ciągu 6 tygodni (także produkty z zapasem), oraz to, co nie ma prognozy.
 - Gdy w sobotę coś się nie uda, mail przyjdzie następnego dnia.
 
 ## Linki wpisane w Arkuszu
@@ -243,9 +246,17 @@ Teraz ich nie ma. Porównanie możliwości jest w `SPEC.md`, w części „Propo
 - `docs` – aplikacja. Prognozę liczy `docs/js/prognoza.js`.
 - `docs/js/zxing` – zapasowy czytnik kodów ZXing (gotowa biblioteka, licencje w `LICENCJE.txt`).
 - `google/Kod.gs` – skrypt w Arkuszu. Na jego końcu jest kopia `prognoza.js`, żeby mail liczył to samo co aplikacja. Testy sprawdzają, czy kopia jest aktualna.
-- `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii, kopii, maila i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js`, `testy-maila.js` i `testy-skanera.js`.
+- `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii, kopii, maila i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js`, `testy-maila.js`, `testy-sklepow.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.6 – 29.12.2026
+
+- Sklep wybierasz z listy użytych albo wpisujesz nowy. Nazwa podpowiada się z linku.
+- Produkty, które mają link, a nie mają sklepu, dostają go same przy pierwszym otwarciu (z „Cofnij”).
+- Mail podpowiada, co zamówić razem w jednym sklepie.
+- Mail obejmuje też produkty z zapasem, który skończy się w ciągu 2 tygodni. Wcześniej przypomnienie mogło przyjść po czasie.
+- Do wklejenia: `google/Kod.gs` (wersja 0.5). Bez tego mail przychodzi jak dotąd, tylko bez podpowiedzi i bez kończących się zapasów.
 
 ### 0.5 – 28.12.2026
 

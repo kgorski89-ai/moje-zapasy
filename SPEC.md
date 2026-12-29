@@ -7,7 +7,7 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 1. **Architektura:** wariant A – PWA na GitHub Pages, dane w Arkuszu Google, zaplecze w Apps Script (`doPost`), dostęp przez tajny klucz.
 2. **Wcześniejszy zakup produktu bez zapasu:** gdy kliknę „Kupione” przed przewidywanym końcem starego opakowania, nowe liczy się od tego przewidywanego końca, a nie od dnia zakupu. Taki skrócony cykl nie wpływa na naukę prognozy. Jeśli stare naprawdę się skończyło, wybieram „Stare już się skończyło”.
 3. **Testy:** Node.js nie jest instalowany, więc testy z pkt 8 (Puppeteer, udawany aparat) nie są robione. Logikę i ekrany Claude sprawdza w przeglądarce, aparat i skaner testuję sam na telefonie.
-4. **Dni do końca** liczą się razem z zapasem. Produkt z opakowaniem w zapasie nie jest „kup teraz” i nie trafia do maila.
+4. **Dni do końca** liczą się razem z zapasem. Produkt z opakowaniem w zapasie nie jest „kup teraz”. Do maila trafia (zmiana z 29.12.2026), gdy cały zapas skończy się w ciągu 14 dni: mail jest raz w tygodniu, a puszka karmy starcza na 3 dni, więc przypomnienie przychodziło po czasie.
 5. **Mail** obejmuje też produkty już skończone oraz te, które są w swoim oknie przypomnienia dłuższym niż 14 dni.
 6. **Cena** jest za jedno opakowanie. Sumę liczy aplikacja.
 7. **Zmiana dawki:** wcześniejsza historia jest przeliczana na nową dawkę.
@@ -30,6 +30,10 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 24. **Wydatki** liczą się z zakupów z ceną, według daty zakupu. „Ostatnie 4 tygodnie” to 28 dni razem z dniem wysłania maila. Usunięty produkt znika też z wydatków.
 25. **Plik Excela** robi sama aplikacja, bez dodatkowych bibliotek i bez internetu. Odtwarzanie czyta tylko ukrytą kartę „Kopia danych” (pełne dane, zdjęcia podzielone na kilka komórek). Klucz i adres skryptu nigdy do niego nie trafiają.
 26. **Odtwarzanie niczego nie usuwa.** Bez zaznaczenia dopisuje tylko to, czego brakuje. Usunięte i zmienione po zrobieniu kopii wymagają osobnej zgody.
+27. **Nazwa sklepu z linku (29.12.2026)** powstaje z samego adresu, bez internetu: `sklep.sfd.pl` to „SFD”. Gdy inny produkt ma link do tej samej strony, obowiązuje jego nazwa. Nazwy wpisanej ręcznie link nie zmienia.
+28. **Ten sam sklep** rozpoznaje się bez wielkości liter, spacji, ogonków i końcówki adresu. Zapisuje się pisownia używana najczęściej, także przy imporcie.
+29. **Sklep produktu** to ten z karty, a gdy go nie ma – z linku, na końcu z ostatniego zakupu. Zakup w innym sklepie nie zmienia karty.
+30. **„Zamów razem”** jest w mailu, a nie w aplikacji. Pojawia się tylko dla sklepu, w którym i tak trzeba coś kupić. Dorzuca produkty kończące się w ciągu 6 tygodni (także te z zapasem) i wymienia te bez prognozy. Powód: w Zooart dostawa jest darmowa od 99 zł, więc drobiazgi opłaca się dokładać do karmy.
 
 ### Etapy
 

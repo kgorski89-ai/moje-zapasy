@@ -1,6 +1,6 @@
 // Dane historyczne: daty wpisane ręcznie oraz import tekstu przygotowanego przez Claude'a.
 // Ten plik tylko czyta i układa dane. Zapis następuje dopiero po Twojej zgodzie, w app.js.
-import { dzis, noweId, noweZdarzenie, poprawnyKod, produkt, produktZKodem, produkty, zdarzenia } from './dane.js';
+import { dzis, noweId, noweZdarzenie, poprawnyKod, produkt, produktZKodem, produkty, ujednolicSklep, zdarzenia } from './dane.js';
 import { wielkosc } from './bazy.js';
 
 const P = globalThis.Prognoza;
@@ -173,7 +173,7 @@ export function ustawCel(imp, i, cel) {
 function nowyProdukt(g, wiersze) {
   const ostatni = wez => wiersze.findLast(wez), o = ostatni(w => w.opakowanie)?.opakowanie;
   return {
-    id: noweId(), typ: 'produkt', dodano: dzis(), nazwa: g.nazwa, kategoria: g.kategoria, sklep: ostatni(w => w.sklep)?.sklep ?? '', link: '', ean: g.kod, przypomnij: 7, notatka: '',
+    id: noweId(), typ: 'produkt', dodano: dzis(), nazwa: g.nazwa, kategoria: g.kategoria, sklep: ujednolicSklep(ostatni(w => w.sklep)?.sklep), link: '', ean: g.kod, przypomnij: 7, notatka: '',
     parametry: [{ od: '', tryb: 'czas', szacunek: null, szacunekIle: null, szacunekJedn: 'dni', wielkosc: o?.ile ?? null, jednostka: o?.jednostka ?? 'g', dawka: null, jednostkaDawki: 'g', naZapas: false, tylkoSzacunek: false }],
   };
 }
@@ -202,7 +202,7 @@ export function ulozImport(imp) {
     const wchodza = x.wiersze.filter(w => w.wejdzie);
     if (stary || wchodza.length) x.produkt = stary ?? nowyProdukt(imp.grupy[+c.slice(2)], wchodza);
     if (!wchodza.length) continue;
-    const wpisy = wchodza.map((w, i) => ({ ...noweZdarzenie(x.produkt.id, 'zakup', w.data, { ile: w.ile, cena: w.cena, sklep: w.sklep, hist: true }), utw: teraz + i }));
+    const wpisy = wchodza.map((w, i) => ({ ...noweZdarzenie(x.produkt.id, 'zakup', w.data, { ile: w.ile, cena: w.cena, sklep: ujednolicSklep(w.sklep), hist: true }), utw: teraz + i }));
     if (!stary) nowe.push(x.produkt);
     zakupy.push(...wpisy);
     x.prognoza = P.policz(x.produkt, [...jest, ...wpisy], dzis());

@@ -26,6 +26,7 @@ var Prognoza = (function () {
   var WKROTCE = 14;       // żółty status: tyle dni lub mniej
   var ILE_CYKLI = 5;      // z tylu ostatnich cykli liczymy średnią
   var DOPYTAJ_ZA = 3;     // po „Jeszcze nie” pytamy znowu za tyle dni
+  var DORZUC = 42;        // do zamówienia w tym samym sklepie dorzucamy to, co skończy się w ciągu tylu dni
   var MIARY = { g: ['g', 1], kg: ['g', 1000], ml: ['ml', 1], l: ['ml', 1000], 'szt.': ['szt.', 1], tabletki: ['tabletki', 1], porcje: ['porcje', 1] };
   var OKRESY = { tydzien: 7, miesiac: 365 / 12 };
 
@@ -388,8 +389,70 @@ var Prognoza = (function () {
     }, null);
   }
 
-  // Do maila idzie to, co widać w „Kup teraz” i „Wkrótce”, poza produktami z zapasem.
-  function doMaila(w) { return w.status === 'kup' || (w.status === 'wkrotce' && !(w.naZapas && w.zapas)); }
+  // Do maila idzie to, co widać w „Kup teraz” i „Wkrótce”, także z zapasem. Mail jest raz w tygodniu, a ostatnie
+  // opakowanie z zapasu może starczyć na 3 dni, więc czekanie, aż zapas się skończy, dawało przypomnienie po czasie.
+  function doMaila(w) { return w.status === 'kup' || w.status === 'wkrotce'; }
 
-  return { policz: policz, kwota: kwota, suma: suma, ostatniaCena: ostatniaCena, doMaila: doMaila, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
+  // ───────── Sklepy: te same reguły w aplikacji i w skrypcie Google ─────────
+
+  /** Najważniejsza część adresu: „https://sklep.sfd.pl/x” to „sfd”, „zooart.com.pl” to „zooart”. */
+  function domena(link) {
+    var m = /^(?:https?:\/\/)?((?:[^\/?#:@\s.]+\.)+[a-z][a-z0-9-]+)(?:[\/?#:]|$)/i.exec(String(link || '').trim());
+    if (!m) return '';
+    var c = m[1].toLowerCase().split('.'), n = c.length;
+    var dwuczlonowa = n > 2 && c[n - 1].length === 2 && /^(com|co|net|org|edu|gov|info|biz|sklep|shop|waw)$/.test(c[n - 2]);
+    return c[n - (dwuczlonowa ? 3 : 2)];
+  }
+
+  /** Nazwy porównujemy bez wielkości liter, spacji, ogonków i końcówki adresu: „zooart.pl” to ten sam sklep co „Zooart”. */
+  function kluczSklepu(nazwa) {
+    var t = String(nazwa || '').trim().toLowerCase();
+    if (/^\S+\.(pl|com|eu|net|org|shop|store|de|cz|uk)(\/\S*)?$/.test(t)) t = domena(t) || t;
+    return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^\p{L}\p{N}]+/gu, '') || t;
+  }
+
+  function wielkaLitera(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  /** Nazwa sklepu z adresu. Gdy inny produkt ma już link do tej strony, bierzemy nazwę, którą ma tam wpisaną. */
+  function sklepZLinku(link, produkty) {
+    var d = domena(link), ile = Object.create(null), znana = '';
+    if (!d || d.indexOf('xn--') === 0) return '';
+    (produkty || []).forEach(function (p) {
+      if (p.usun || !p.sklep || domena(p.link) !== d) return;
+      ile[p.sklep] = (ile[p.sklep] || 0) + 1;
+      if (!znana || ile[p.sklep] > ile[znana]) znana = p.sklep;
+    });
+    if (znana) return znana;
+    if (d.length < 4 && d.indexOf('-') < 0) return d.toUpperCase();
+    var slowa = d.split('-');
+    return slowa.every(function (s) { return s.length > 2; }) ? slowa.map(wielkaLitera).join(' ') : wielkaLitera(d);
+  }
+
+  /** Gdzie kupuję ten produkt: sklep z karty, a gdy go nie ma – z linku, na końcu z ostatniego zakupu. */
+  function sklepProduktu(p, zdarzenia, produkty) {
+    var ostatni = zdarzenia.reduce(function (m, z) {
+      return z.usun || z.rodzaj !== 'zakup' || !z.sklep || (m && (m.data > z.data || (m.data === z.data && (m.utw || 0) > (z.utw || 0)))) ? m : z;
+    }, null);
+    return p.sklep || sklepZLinku(p.link, produkty) || (ostatni ? ostatni.sklep : '');
+  }
+
+  /**
+   * Co zamówić razem. Pozycje: [{ w: prognoza, sklep, ... }]. Zwraca tylko sklepy, w których i tak trzeba coś kupić:
+   *   lista – to, co jest w mailu;  dorzuc – skończy się w ciągu 6 tygodni;  sprawdz – bez prognozy
+   */
+  function razem(pozycje) {
+    var sklepy = [], wg = Object.create(null);
+    pozycje.forEach(function (x) {
+      var k = kluczSklepu(x.sklep), s = wg[k];
+      if (!k) return;
+      if (!s) sklepy.push(s = wg[k] = { sklep: x.sklep, lista: [], dorzuc: [], sprawdz: [] });
+      if (doMaila(x.w)) s.lista.push(x);
+      else if (x.w.dni === null) s.sprawdz.push(x);
+      else if (x.w.dni <= DORZUC) s.dorzuc.push(x);
+    });
+    return sklepy.filter(function (s) { return s.lista.length && s.lista.length + s.dorzuc.length + s.sprawdz.length > 1; });
+  }
+
+  return { domena: domena, kluczSklepu: kluczSklepu, sklepZLinku: sklepZLinku, sklepProduktu: sklepProduktu, razem: razem,
+    policz: policz, kwota: kwota, suma: suma, ostatniaCena: ostatniaCena, doMaila: doMaila, opisZrodla: opisZrodla, dodaj: dodaj, roznica: roznica, bazowa: bazowa, dzienna: dzienna, MIARY: MIARY, WKROTCE: WKROTCE };
 })();

@@ -1,6 +1,6 @@
 // Wygląd ekranów. Nic tu nie zmienia danych.
-import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena } from './dane.js';
-import { stan as sync, doWyslania, wstrzymaneZdjecia, umieMail } from './synchronizacja.js';
+import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena, sklepy, sklepZLinku, sklepProduktu } from './dane.js';
+import { stan as sync, doWyslania, wstrzymaneZdjecia, umieMail, umieRazem } from './synchronizacja.js';
 import { html, ik } from './html.js';
 import { adresCeneo, JEDNOSTKI, OKRESY, okresSlownie, WERSJA } from './config.js';
 import { adresZdjecia } from './zdjecia.js';
@@ -139,7 +139,7 @@ export function widokProduktu(id) {
       ${wiersz('Opakowanie', par.wielkosc && `${liczba(par.wielkosc)} ${par.jednostka}`)}
       ${wiersz('Przypomnienie', `${p.przypomnij} ${dniOdm(p.przypomnij)} przed końcem`)}
       ${wiersz('Kategoria', kategoria(p.kategoria).nazwa)}
-      ${wiersz('Sklep', p.sklep)}
+      ${wiersz('Sklep', sklepProduktu(p))}
       ${wiersz('Kod kreskowy', p.ean)}
       ${wiersz('Notatka', p.notatka)}
     </dl>
@@ -165,7 +165,7 @@ export function widokFormularza(id) {
   const par = p ? parametry(p) : { tryb: 'czas', jednostka: 'g', jednostkaDawki: 'g', szacunekJedn: 'dni' };
   const tryb = p && par.tryb === 'czas' && !par.szacunek ? 'niewiem' : par.tryb;
   return html`${gora(p ? 'Edytuj produkt' : 'Nowy produkt', p ? `#/produkt/${id}` : '#/')}
-  <form id="formularz" data-id="${id ?? ''}" novalidate>
+  <form id="formularz" data-id="${id ?? ''}" data-sklep-z-linku="${p ? sklepZLinku(p.link) : ''}" novalidate>
     <div class="dwa kod"><label class="pole">Kod kreskowy (opcjonalnie)<input name="ean" inputmode="numeric" value="${p?.ean}" maxlength="13" autocomplete="off"></label>
       <button type="button" class="guzik${p ? ' cichy' : ''}" data-a="skanuj">${ik('kod')}Skanuj</button></div>
     <p class="blad" id="blad-ean" role="alert"></p>
@@ -196,8 +196,8 @@ export function widokFormularza(id) {
     <fieldset><legend>Zakupy</legend>
       <label class="przelacznik"><span>Kupuję na zapas<small>Zużycie liczy się od otwarcia, nie od zakupu</small></span><input type="checkbox" role="switch" name="naZapas"${zaznacz(par.naZapas)}></label>
       <label class="pole">Przypomnij, ile dni przed końcem<input name="przypomnij" inputmode="numeric" autocomplete="off" value="${p?.przypomnij ?? 7}"></label>
-      <label class="pole">Sklep<input name="sklep" value="${p?.sklep}" maxlength="80" autocomplete="off"></label>
       <label class="pole">Link do produktu w sklepie<input name="link" type="url" inputmode="url" value="${p?.link}" placeholder="https://" autocomplete="off"></label>
+      ${poleSklepu(p ? sklepProduktu(p) : '')}
     </fieldset>
 
     ${!p ? html`<fieldset><legend>Co masz teraz</legend>
@@ -218,6 +218,14 @@ export function widokFormularza(id) {
   </form>`;
 }
 
+/** Sklep wpisuje się albo wybiera z tych, których już użyto. Drugie dotknięcie wybranego czyści pole. */
+function poleSklepu(wartosc) {
+  const uzyte = sklepy();
+  return html`<div class="pole-sklepu"><label class="pole">Sklep<input name="sklep" value="${wartosc}" maxlength="80" autocomplete="off"></label>
+    <p class="podpowiedz" data-info-sklep role="status"></p>
+    ${uzyte.length ? html`<div class="uzyte-sklepy" role="group" aria-label="Użyte wcześniej sklepy">${uzyte.map(n => html`<button type="button" class="pigulka" data-sklep="${n}" aria-pressed="${String(n === wartosc)}">${n}</button>`)}</div>` : ''}</div>`;
+}
+
 // ───────── Okna ─────────
 
 const oknoGora = t => html`<div class="okno-gora"><h2>${t}</h2><button class="okragly" value="" formnovalidate aria-label="Zamknij">${ik('krzyzyk')}</button></div>`;
@@ -229,7 +237,7 @@ export function oknoZakupu(p, z) {
     <div class="pole">Ile opakowań${krokowe('ile', z?.ile ?? 1, 1)}</div>
     <div class="dwa rowne"><label class="pole">Cena za opakowanie<input name="cena" placeholder="zł" inputmode="decimal" autocomplete="off" value="${w0(z?.cena)}"></label>
     <label class="pole">Data<input type="date" name="data" value="${z?.data ?? dzis()}" max="${dzis()}" required></label></div>
-    <label class="pole">Sklep<input name="sklep" value="${z ? z.sklep : p.sklep}" maxlength="80" autocomplete="off"></label>
+    ${poleSklepu(z ? z.sklep : sklepProduktu(p))}
     ${staryTrwa ? html`<label class="przelacznik"><span>Stare już się skończyło<small>Bez tego nowe liczę od końca starego</small></span><input type="checkbox" role="switch" name="stareKoniec"${zaznacz(z?.stareKoniec)}></label>` : ''}
     ${!z && w.naZapas && !w.otwarteOd ? html`<label class="przelacznik"><span>Otwieram od razu</span><input type="checkbox" role="switch" name="otwieram"></label>` : ''}
     <button class="guzik szeroki" value="tak">${z ? 'Zapisz' : 'Zapisz zakup'}</button>
@@ -373,7 +381,8 @@ export function oknoKopii({ zrobiona, rekordy }, roznice) {
 export function stanMaila() {
   if (!S.set.url) return '';
   return html`<h2>Cotygodniowy mail</h2>${!umieMail() ? html`<p>Najpierw wklej w Arkuszu nową wersję pliku Kod.gs. Opis: README.md, część „Cotygodniowy mail”.</p>`
-    : S.set.mail ? html`<p>Lista zakupów przychodzi w soboty między 16:00 a 16:30 na adres ${S.set.mail}.</p><div class="akcje"><button class="guzik cichy" data-a="mail">Wyślij mi ją teraz</button></div>`
+    : S.set.mail ? html`<p>Lista zakupów przychodzi w soboty między 16:00 a 16:30 na adres ${S.set.mail}.</p>
+      ${umieRazem() ? '' : html`<p class="cicho">Podpowiedzi, co zamówić razem w jednym sklepie, pojawią się w mailu, gdy wkleisz w Arkuszu nową wersję pliku Kod.gs. Opis: README.md, część „Aktualizacje”.</p>`}<div class="akcje"><button class="guzik cichy" data-a="mail">Wyślij mi ją teraz</button></div>`
     : html`<p>Wyłączony. Włączysz go na komputerze: w Arkuszu wybierz Zakupy cykliczne → 3. Włącz cotygodniowy mail.</p>`}`;
 }
 
