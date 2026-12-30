@@ -31,7 +31,8 @@ Najpierw znajdź miejsce wyszukiwaniem, potem czytaj tylko ten fragment. Pliki `
 | `docs/js/widoki.js` | HTML ekranów i okien (`widok…`, `okno…`), nie zmienia danych | treść i układ ekranu |
 | `docs/js/app.js` | nawigacja, formularz, reakcje na dotknięcia, dymek z „Cofnij” | działanie przycisków |
 | `docs/js/skaner.js`, `docs/js/zxing/` | aparat, czytnik telefonu i zapasowy ZXing | skanowanie |
-| `docs/js/bazy.js`, `docs/js/zdjecia.js` | nazwa produktu po kodzie, zmniejszanie zdjęć | dodawanie produktu |
+| `docs/js/bazy.js`, `docs/js/zdjecia.js` | nazwa produktu po kodzie (leki, potem otwarte bazy), zmniejszanie zdjęć | dodawanie produktu |
+| `docs/leki/`, `narzedzia/leki.py` | lista leków (100 plików, nie czytaj ich) i skrypt, który ją odświeża | nowe leki |
 | `docs/js/historia.js` | wpisywanie historii i import tekstu | import |
 | `docs/js/wydatki.js` | sumy wydatków | ekran Wydatki |
 | `docs/js/kopia.js`, `docs/js/xlsx.js` | eksport do Excela i odtwarzanie | kopia danych |
@@ -61,9 +62,10 @@ Testy skanera zależą od czasu, więc karta musi być widoczna. W zasłoniętym
 ## Publikacja
 
 1. Podbij wersję w `docs/js/config.js` (`WERSJA`) i w `docs/sw.js` (`PAMIEC`).
-2. Zapis w Gicie i `git push` na `main`. GitHub Pages publikuje folder `docs/`.
-3. Porównaj pliki na stronie z lokalnymi, potem napisz Karolowi, co sprawdzić na telefonie.
-4. Gdy zmienia się `google/Kod.gs`: podbij `WERSJA` w nim i oczekiwaną wersję w `test/testy-maila.js`. Karol wkleja plik ręcznie. Wdrożenie: Zarządzaj wdrożeniami → Nowa wersja, nigdy „Nowe wdrożenie”.
+2. Lista leków starsza niż 3 miesiące? Uruchom `python narzedzia/leki.py` i opublikuj ją razem ze zmianami.
+3. Zapis w Gicie i `git push` na `main`. GitHub Pages publikuje folder `docs/`.
+4. Porównaj pliki na stronie z lokalnymi, potem napisz Karolowi, co sprawdzić na telefonie.
+5. Gdy zmienia się `google/Kod.gs`: podbij `WERSJA` w nim i oczekiwaną wersję w `test/testy-maila.js`. Karol wkleja plik ręcznie. Wdrożenie: Zarządzaj wdrożeniami → Nowa wersja, nigdy „Nowe wdrożenie”.
 
 ## Pułapki
 
@@ -73,6 +75,7 @@ Testy skanera zależą od czasu, więc karta musi być widoczna. W zasłoniętym
 - **Nowy plik w `docs/js/`** dopisz do `PLIKI` w `docs/sw.js`, inaczej aplikacja nie otworzy się bez internetu.
 - **Repozytorium jest publiczne.** Klucz jest w telefonie i we właściwościach skryptu. Adresów Arkusza i skryptu nie wpisuj do plików.
 - **Wspólny adres z innymi aplikacjami.** Baza nazywa się `zakupy-cykliczne`, pamięci `zakupy-…`. `sw.js` usuwa tylko własne.
+- **Produkty Karola są prywatne.** Ich nazw i kodów, zwłaszcza leków, nie wpisuj do testów, opisów ani zapisów w Gicie.
 - **Nic nie znika naprawdę:** usunięcie to znacznik `usun: 1`. Nowe pola są opcjonalne, nazw zapisanych pól nie zmieniaj.
 - **Skaner nie może zawiesić się po cichu:** każde czekanie ma limit czasu, a zapasową drogą jest zdjęcie kodu.
 - **`policz()` w `prognoza.js` ma ponad 200 linii.** Zmieniaj ją małymi krokami i po każdym uruchom testy prognozy.

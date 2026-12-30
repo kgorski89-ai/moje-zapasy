@@ -177,6 +177,7 @@ dialog .pole input { background: var(--tlo); }
 .kod .guzik { gap: 8px; padding: 10px 16px; }
 .kod input { font-variant-numeric: tabular-nums; }
 .info-kodu { color: var(--tekst); }
+.info-kodu .pigulka { display: flex; width: fit-content; min-height: 48px; margin: 8px 0 14px; }
 .pole-zdjecia { display: flex; align-items: center; gap: 14px; margin: 18px 0; font-size: 15px; }
 .pole-zdjecia > img, .bez-zdjecia { width: 84px; height: 84px; flex: none; border-radius: 12px; object-fit: cover; background: var(--pole2); }
 .bez-zdjecia { display: grid; place-items: center; color: var(--cichy); }

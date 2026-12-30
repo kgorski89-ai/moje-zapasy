@@ -1,0 +1,786 @@
+0191778013061	Isentress 400 mg	60 tabl.
+3411112995066	Cevac MD Rispens	1 worek 400 ml (rozpuszczalnik)
+3605874637061	Felpreva (115,52 mg + 24,01 mg + 96,05 mg)/ml	10 aplikatorów 1,18 ml ZMIENIONY GTIN !!
+3663502002063	Isturisa 10 mg	60 tabl.
+3664898104065	Onivyde pegylated liposomal 4,3 mg/ml	1 fiol. 10 ml
+3830070740066	Diosminex 500 mg	60 tabl.
+3838989707064	Coroswera 20 mg + 10 mg	30 tabl.
+3838989764067	Tolutris 80 mg + 10 mg + 25 mg	28 tabl. w blistrze
+4011548051061	Bedufora (100 mcg + 6 mcg)/dawkę odmierzoną	1 poj. 120 dawek
+4016369612064	Mucoplant na kaszel bluszcz 1,54 mg/ml	1 butelka 200 ml
+4019338604060	Zyclara 3,75%	28 sasz. 250 mg
+4019338608068	Traumon 100 mg/g	1 tuba 100 g
+4042668307066	Levoroxin 200 mcg	3 blistry 10 tabl.
+4042668308063	Coxatab 100 mg	1 pudełko 100 tabl.
+4046241092066	bicaVera z 4,25% glukozą i wapniem 1,25 mmol/l	2 worki 5000 ml pojedyncze
+4251672301063	Karbamazepina Tillomed 400 mg	56 tabl.
+4251958601061	Valsartan Reddy 120 mg	28 tabl.
+4745010711060	Veregen 100 mg/g	1 tuba 30 g
+4750258006069	Delprofex 25 mg	20 tabl.
+4750258007066	Pomalidomide Olpha 3 mg	14 kaps. w blistrze
+4750341008062	Dexamethasone Kalceks 4 mg/ml	100 amp. 1 ml
+5000456012065	Tagrisso 80 mg	30 tabl.
+5000456070065	Koselugo 25 mg	60 kaps.
+5055565721063	Pregabalin Accord 75 mg	14 kaps.
+5055565726068	Accofil 30 mln j./0,5 ml	7 amp.-strzyk. 0,5 ml (w blistrze) + 7 w
+5055565731062	Methofill 50 mg/ml	1 amp.-strzyk. 0,45 ml
+5055565744062	Methofill 2,5 mg	100 tabl. w blistrze
+5055565755068	Methofill 50 mg/ml	12 amp.-strzyk. 0,4 ml
+5055565796061	Nilotinib Accord 200 mg	112 kaps.
+5060325272068	Fludrocortisone acetate RIA 0,1 mg	100 tabl. w blistrze
+5208063003067	Lidocaini hydrochloridum Noridem 20 mg/ml	100 amp. 20 ml
+5208063004064	Bupivacaini Noridem 5 mg/ml	5 amp. 5 ml w blistrze
+5391504733064	Trymox LA	1 fiol. 100 ml Fiolka PET
+5397313001066	Prubdaq 2,5 mg	60 tabl.
+5397315000067	Abevmy 25 mg/ml	1 fiol. 4 ml
+5407008550066	Trepulmix 2,5 mg/ml	1 fiol. 10 ml
+5413787220069	Obsidan 567,66 mg	100 kaps.
+5414736053066	Apoquel 5,4 mg	10 blistrów 10 tabl.
+5414916851062	HuveGuard MMAT	5 fiol. 1000 dawek
+5414916855060	HuveGuard MMAT	5 fiol. 5000 dawek
+5415062122068	Prevenar 20	10 amp.-strzyk. 0,5 ml ¦ 10 igieł
+5420041601069	Clavucill 400 mg + 100 mg	50 blist. 2 tabl.
+5701170447064	Fluboral 200 mg/ml	1 kanister 3 l
+5701170460063	Canicaral vet 160 mg	9 blistrów 10 tabl.
+5701170462067	Furosoral 40 mg	8 blistrów 10 tabl.
+5701170468069	Tralieve 20 mg	7 blistrów 10 tabl.
+5712249129064	Rybelsus 4 mg	30 tabl.
+5900411002066	Deporium Comfort 500 mg	15 tabl.
+5900411009065	Palifren Long 100 mg	1 amp.-strzyk. 100 mg ¦ 2 igły
+5900411012065	Bigetra 75 mg	60 kaps.
+5900411014069	Nonpres Duo 25 mg + 40 mg	30 tabl.
+5901549325065	Lixiana 30 mg	100 tabl.
+5901549673067	Exdensur 100 mg, roztwór do wstrzykiwań w ampułko-strzykawce	1 amp.-strzyk. 1 ml
+5901571320069	Triplixam 5 mg + 1,25 mg + 10 mg	30 tabl.
+5901720140067	Olanzapine +pharma 5 mg	30 tabl.
+5901797711061	Astepro 1,5 mg/ml	1 butelka 5 ml
+5901812162069	Anvildis 50 mg	30 tabl.
+5901812163066	Ansifora Duo 50 mg + 1000 mg	196 tabl. (op. zbiorcze)
+5901878600062	Opatanol 1 mg/ml	1 butelka 5 ml
+5902020926061	Memantine Mylan 10 mg	28 tabl. w blistrze perforowanym
+5902023778063	Gasec-20 Gastrocaps 20 mg, kapsułki dojelitowe, twarde	14 tabl.
+5902023779060	Floxal 3 mg/ml	1 butelka 5 ml
+5902802709066	Melabiorytm 5 mg	60 tabl.
+5903060612068	Tadalafil Polpharma 5 mg	84 tabl.
+5903060617063	Telam 80 mg + 10 mg	90 tabl.
+5903060619067	Tamur 0,4 mg	90 kaps. w blistrze
+5903060628069	Pomalidomide PPH 1 mg	14 kaps. w blistrze perforowanym
+5903060632066	Sartesta 24 mg + 26 mg	196 tabl. w blistrze (op. zbiorcze)
+5903126500063	Neurexan	1 poj. 250 tabl.
+5903792743061	Zalasta 10 mg, tabletki	28 tabl.
+5904569254063	Apap Extra 500 mg + 65 mg	60 tabl. w pojemniku
+5904804314064	Tuberculinum	1 poj. wielodawkowy 4 g 15CH
+5905591994064	Ozempic 0,25 mg, roztwór do wstrzykiwań we wstrzykiwaczu	1 wstrzykiwacz 1,5 ml ¦ 4 igły NovoFine 
+5905701070060	Symkinet MR 40 mg	50 kaps.
+5906395161065	Neoparin 80 mg/0,8 ml	2 amp.-strzyk. 0,8 ml
+5906414001068	Apra 10 mg	28 tabl.
+5906414002065	Candezek Combi 8 mg + 10 mg	98 kaps.
+5906414004069	Rosuvastatin + Ezetimibe Biodemada 10 mg + 10 mg	30 tabl.
+5906720537060	Melatonina LEK-AM 5 mg	90 tabl. w blistrach
+5906750263069	Benzydamine neo-angin smak miodowo-pomarańczowy 3 mg	12 pastylek
+5907377139065	Gripex Hot Max (1000 mg + 100 mg + 12,2 mg)/sasz.	12 sasz.
+5907394784064	Teriflunomide Aurovitas 14 mg	30 tabl.
+5907572581065	Erdosol Muco 300 mg	120 tabl.
+5907594033061	Suganet 50 mg	30 kaps. w blistrze
+5907626702064	Ebetrexat 20 mg/ml	6 amp.-strzyk. 0,75 ml
+5907626705065	Pregabalin Sandoz 150 mg	56 kaps. w blistrze
+5907626706062	Aripiprazole Sandoz 30 mg	100 tabl.
+5907626707069	Kostarox 90 mg	90 tabl. w blistrze
+5907626709063	Lenalidomide Sandoz 2,5 mg	21 kaps.
+5907695215069	Tribux Bio 100 mg	10 tabl.
+5907734713068	NiQuitin MINI Citrus 2 mg	60 tabl. (3 opakowania po 20 tabl.)
+5908264685061	Natrum Carbonicum	1 poj. 4 g granulek 4CH
+5908445453069	Velenta 10 mg	56 tabl.
+5909990001064	Glivec 400 mg	10 tabl.
+5909990005062	Humira 40 mg	4 amp.-strzyk. 0,8 ml + 4 gaziki
+5909990008063	Aranesp 25 mcg/ml	1 fiol. 1 ml
+5909990011063	Stalevo 150 mg + 37,5 mg + 200 mg	1 butelka 10 tabl.
+5909990012060	Lantus 100 j.m./ml, roztwór do wstrzykiwań we wkładzie	4 wkłady 3 ml
+5909990015061	Enarenal 10 mg	20 tabl.
+5909990017065	Copaxone 20 mg/ml	28 amp.-strzyk. 1 ml
+5909990018062	Mirtor 30 mg	30 tabl.
+5909990021062	Carbo Activ Aflofarm 200 mg	20 kaps.
+5909990022069	Liść Mięty pieprzowej, zioła do zaparzania	30 torebek 1,5 g
+5909990026067	Plaster nostrzykowy GEMI 10%	1 op. 25 g
+5909990027064	Spirytusowy roztwór jodu Gemi 3%	1 op. 150 ml
+5909990030064	Bratek fix	30 torebek 2 g
+5909990036066	Spirytus salicylowy LGO 2%	1 pojemnik 4 kg
+5909990042067	Erdomed Muko 225 mg	20 sasz.
+5909990051069	Advagraf 0,5 mg	50 kaps.
+5909990064069	Zalanzo 30 mg	14 kaps.
+5909990068067	Vinpocetine Espefa 5 mg	100 tabl.
+5909990070060	Advagraf 5 mg	100 kaps.
+5909990074068	Kventiax 25 mg tabletki powlekane	30 tabl.
+5909990075065	Nolpaza 20 mg tabletki dojelitowe	60 tabl. (6 x 10)
+5909990078066	Atorvasterol 40 mg	100 tabl. w pojemniku
+5909990080069	Visipaque 550 mg/ml (270 mg jodu/ml)	1 fiol. 20 ml
+5909990083060	Priorix-Tetra	10 fiol. z proszkiem ¦ 10 amp.-strzyk. z
+5909990212064	Alvesco 160 160 mcg/dawkę inh.	1 poj. 120 dawek
+5909990217069	DHC Ennogen 90 mg	60 tabl.
+5909990226061	Ultravist 300 623,4 mg/ml	1 butelka 50 ml
+5909990227068	Ultravist 370 768,86 mg/ml	10 butelek 50 ml
+5909990235063	Lacidofil 2 x 10^9 CFU	30 kaps. w butelce ze szkła
+5909990249060	Glucosum 5% Fresenius 50 mg/ml	1 poj. 100 ml (z kapslem)
+5909990250066	Glucosum 20% Fresenius 200 mg/ml	1 poj. 500 ml (z kapslem)
+5909990251063	Natrium chloratum 0,9% Fresenius 9 mg/ml	1 poj. 100 ml (z kapslem)
+5909990286065	Omnipaque 518 mg/ml (240 mg jodu/ml)	1 fiol. 50 ml
+5909990287062	Omnipaque 647 mg/ml (300 mg jodu/ml)	1 fiol. 100 ml
+5909990289066	Omnipaque 755 mg/ml (350 mg jodu/ml)	1 fiol. 100 ml
+5909990296064	Apap 500 mg	200 tabl.
+5909990317066	2% Wodny roztwór fioletu gencjanowego gemi 20 mg/g	1 op. 250 g
+5909990324064	Rivanol 0,1% 1 mg/g	1 butelka 200 g
+5909990419067	Myconafine 250 mg	56 tabl.
+5909990421060	Propofol 1% MCT/LCT Fresenius 10 mg/ml, emulsja do wstrzykiwań / do infuzji	10 fiol. 100 ml
+5909990430062	Vertigoheel	250 tabl.
+5909990469062	Varilrix	10 fiol. proszku ¦ 10 amp.-strzyk. 0,5 m
+5909990483068	Priorix	10 fiol. proszku ¦ 10 amp.-strzyk. 0,5 m
+5909990566068	Uprox 0,4 mg	30 kaps.
+5909990568062	Ryspolit 4 mg	60 tabl.
+5909990569069	Tabletki uspokajające Labofarm	90 tabl. w blistrach
+5909990610068	Filomag B6 40 mg Mg2+ + 5 mg	25 tabl.
+5909990611065	Fenardin 267 mg	30 kaps.
+5909990615063	Betaserc 24 mg	100 tabl.
+5909990617067	Tabletki przeciw niestrawności Labofarm	40 tabl.
+5909990619061	balance 1,5% z 1,5% glukozą i wapniem 1,25 mmol/l 1,5% glukozy + 1,25 mmol/l wapnia	4 worki 3000 ml dwukomorowe
+5909990620067	Dexak 25 mg, tabletki powlekane	30 tabl.
+5909990621064	Erfin 250 mg	28 tabl. (4 x 7 tabl.)
+5909990626069	Nurofen Express Forte Tabs 400 mg	12 tabl.
+5909990628063	Maść z tlenkiem cynku 10%	1 op. 250 g
+5909990630066	AviPro Thymovac	1 fiol. 500 dawek
+5909990633067	Equiparin (50 000 IU + 5 g + 0,5 g)/100 g	1 butelka 200 ml zawierająca 190 g
+5909990635061	Proktosanol, maść przeciw hemoroidom	1 sasz. 3 g
+5909990641062	Dozox 4 mg	20 tabl.
+5909990643066	Effentora 600 mcg	4 tabl.
+5909990647064	Lakcid Intima	10 kaps.
+5909990649068	Dultavax	1 amp.-strzyk. 0,5 ml ¦ 2 igły
+5909990653065	MicardisPlus 25 mg + 80 mg	90 tabl.
+5909990654062	Abseamed 1000 j.m./0,5 ml	6 amp.-strzyk. 0,5 ml
+5909990656066	Yaz 0,02 mg + 3 mg	28 tabl.
+5909990657063	Bridion 100 mg/ml	10 fiol. 5 ml
+5909990661060	Neospasmina Extra	10 kaps.
+5909990665068	Tevagrastim 48 mln j.m./0,8 ml	10 amp.-strzyk. 0,5 ml (1 x 10)
+5909990666065	Maxibiotic (5 mg + 5000 j.m. 400 j.m.)/g	1 tuba 3 g
+5909990667062	Toramat 50 mg	28 tabl. w blistrze
+5909990668069	Neocitec 10 mg/ml	5 fiol. 1 ml
+5909990671069	Promonta 4 mg	56 tabl.
+5909990672066	Alli 60 mg	60 kaps.
+5909990673063	Spirytus skażony hibitanem 0,5% Amara	1 kanister 25 kg
+5909990674060	Lokomotiva 300 mg	30 kaps.
+5909990678068	Synflorix	10 amp.-strzyk. 0,5 ml
+5909990681068	Frimig 50 mg	18 tabl.
+5909990682065	Tensart 160 mg	28 tabl. w blistrach (4 x 7)
+5909990691067	Lamitrin S 50 mg	42 tabl.
+5909990706068	Vestibo 24 mg	30 tabl.
+5909990707065	Revival Plus 20 mg + 25 mg	56 tabl.
+5909990708062	Biohemoril (Czopki przeciw hemoroidom)	10 szt.
+5909990714063	Fluconazole B. Braun 2 mg/ml	50 butelek 100 ml
+5909990715060	Loxicom 1,5 mg/ml	1 butelka 32 ml
+5909990722068	Carbo Medicinalis MF 250 mg	100 tabl.
+5909990723065	SmofKabiven Peripheral	4 worki 1206 ml z folii Excel
+5909990724062	Simvastatin Bluefish 40 mg	56 tabl.
+5909990725069	Tensart HCT 160 mg + 25 mg	14 tabl. w blistrach (2 x 7)
+5909990732067	Aropilo 1 mg	12 tabl.
+5909990733064	Irbesartan/Hydrochlorothiazide Teva 300 mg + 25 mg	20 tabl.
+5909990735068	Aqua pro iniectione Kabi	50 amp. 10 ml
+5909990737062	Ciprofloxacin Kabi 100 mg/50 ml roztwór do infuzji	40 butelek 50 ml
+5909990738069	Escitil 20 mg	28 tabl.
+5909990746064	Temozolomide Teva 250 mg	20 kaps.
+5909990748068	Enalapril Vitabalans 5 mg	28 tabl. (2 x 14)
+5909990751068	Prometax 4,6 mg/24 h	7 sasz.
+5909990756063	Rivastigmine Hexal 6 mg	250 kaps.
+5909990759064	Aciprex 10 mg	14 tabl. (1 x 14)
+5909990761067	Vedrop 50 mg/ml	1 butelka 20 ml ¦ 1 strzykawka doustna 1
+5909990765065	Zyx 5 mg	30 tabl. w blistrze
+5909990767069	Norvir 100 mg, tabletki powlekane	1 butelka 30 tabl.
+5909990775064	Olimel Peri N4E	4 worki 1500 ml
+5909990777068	Ondansetron Bluefish 4 mg	20 tabl.
+5909990778065	Loxicom 0,5 mg/ml	1 butelka 15 ml
+5909990779062	Ketipinor 300 mg	60 tabl.
+5909990782062	Ristidic 1,5 mg	112 kaps.
+5909990786060	Aleric Lora 10 mg	4 tabl.
+5909990790067	Nurofen Express 200 mg	4 kaps.
+5909990791064	Torsemed 10 mg	30 tabl.
+5909990792061	Suvardio 40 mg	84 tabl.
+5909990793068	Klacid Uno 500 mg, tabletki o zmodyfikowanym uwalnianiu	14 tabl. w blistrach (2 x 7)
+5909990794065	Pantoprazole Bluefish 20 mg	98 tabl. w butelce
+5909990800063	Oftaquix sine 5 mg/ml	30 poj. 0,5 ml
+5909990802067	Apo-Nastrol 1 mg	30 tabl.
+5909990809066	Alburex 20 200 g/l	1 butelka 50 ml
+5909990812066	Faxigen XL 150 mg	90 kaps. w butelce
+5909990814060	Kalium chloratum 15% Kabi 150 mg/ml	20 amp. 20 ml
+5909990823062	Adepend 50 mg	28 tabl.
+5909990830060	Co-Dipper 160 mg + 12,5 mg	60 tabl.
+5909990831067	Dipper-Mono 160 mg	28 tabl.
+5909990832064	ProHance 279,3 mg/ml	5 fiol. 5 ml
+5909990836062	Flebogamma DIF 100 mg/ml	1 fiol. 200 ml
+5909990837069	Bunorfin 8 mg	7 tabl.
+5909990840069	Oxydolor 40 mg	100 tabl.
+5909990842063	Calcium Hasco Allergy 115,6 mg Ca2+/5 ml	1 butelka 150 ml
+5909990848065	Aspulmo 100 mcg/dawkę inh.	1 poj. 10 ml
+5909990850068	Nableran 1 g	10 fiol. 1 g
+5909990855063	Clavaseptin 200 mg + 50 mg	100 blistrów 10 tabl.
+5909990859061	Fypryst 268 mg / 2,68 ml	10 pipetek 2,68 ml
+5909990861064	Eliquis 2,5 mg	100 tabl.
+5909990864065	Febrisan (750 mg + 60 mg + 10 mg)/5 g	16 sasz.
+5909990865062	Celiprolol Vitabalans 200 mg	30 tabl.
+5909990869060	Lipancrea 8000 8 000 j.Ph. Eur. Lipazy	50 kaps. w pojemniku bez pudełka
+5909990873067	Symbicort Turbuhaler (160 mcg + 4,5 mcg)/dawkę inh.	18 inhalatorów 60 dawek
+5909990878062	Aparxon PR 4 mg	84 tabl.
+5909990879069	Levetiracetam Teva 250 mg	30 tabl.
+5909990880065	HBVaxPRO 5 mcg/0,5 ml	1 amp.-strzyk. 0,5 ml ¦ 1 igła
+5909990881062	Flevox 402 mg / 4,02 ml	1 pipeta
+5909990882069	Flegamina Classic o smaku malinowym 4 mg/5 ml	1 butelka 200 ml
+5909990886067	Flevox 50 mg / 0,5 ml	1 pipetka 0,5 ml
+5909990887064	Prilium 150 mg proszek do sporządzania roztworu doustnego dla psów 150 mg/0,88 g	1 fiol. 0,88 g + strzykawka
+5909990896066	Metacam 0,5 mg/ml	1 butelka 15 ml
+5909990900060	Atorvastatin Genoptim 10 mg	50 tabl.
+5909990901067	Atorvastatin Genoptim 10 mg	50 tabl.
+5909990902064	Noverban 958 mg/5 ml	1 butelka 1250 g
+5909990904068	Cisatracurium Kabi 2 mg/ml	50 amp. 10 ml
+5909990908066	Marfloxin 100 mg/ml	1 fiol. 250 ml
+5909990909063	Bisoprolol Aurovitas 10 mg	500 tabl.
+5909990911066	Icandra 50 mg + 1000 mg	120 tabl.
+5909990916061	Rosuvastatin Krka 30 mg	56 tabl.
+5909990918065	Xyzal 5 mg	21 tabl.
+5909990924066	Hidrasec 30 mg, granulat do sporządzania zawiesiny doustnej	50 sasz. 30 mg
+5909990926060	Tialera 12,5 mg	90 tabl.
+5909990927067	Debretin 100 mg	40 tabl. w pojemniku
+5909990929061	Tersilat 10 mg/g, krem	1 tuba 15 g
+5909990931064	Desloratadine ratiopharm 5 mg	40 tabl.
+5909990932061	AviPro AE	1 butelka 10000 dawek
+5909990936069	Vetira 500 mg	60 tabl.
+5909990937066	Voluven (60 mg + 9 mg)/ml	1 butelka polietylenowa 500 ml
+5909990938063	Melodyn 35 mcg/h	10 Systemów transdermalnych
+5909990942060	Paricalcitol Fresenius 5 mcg/ml	5 fiol. 1 ml
+5909990943067	Matrifen 100 mikrogramów/godzinę system transdermalny 100 mcg/h	16 szt.
+5909990944064	Pantoprazol Krka 40 mg	7 tabl.
+5909990951062	Repaglinide Accord 1 mg	120 tabl.
+5909990952069	Tasigna 150 mg	40 kaps.
+5909990957064	Torvacard 80 mg	14 tabl.
+5909990959068	Levetiracetam NeuroPharma 500 mg	180 tabl.
+5909990961061	Kesium 200 mg + 50 mg	10 blistrów 8 tabl.
+5909990969067	NovoMix 30 Penfill 100 j./ml	10 wkładów 3 ml
+5909990971060	Levetiracetam Aurovitas 500 mg	50 tabl.
+5909990973064	Atorvagen 40 mg	28 tabl. w blistrze
+5909990975068	Telmix 80 mg	84 tabl.
+5909990980062	Zolpidem Genoptim 10 mg	28 tabl.
+5909990983063	Pterocyn 750 mg	20 tabl.
+5909990984060	Repirol SR 8 mg	1 butelka 56 tabl.
+5909990990061	Levebon 1000 mg	200 tabl. w butelce
+5909990993062	Jentadueto 2,5 mg + 1000 mg	84 tabl.
+5909990994069	Montelukast Aurovitas 4 mg	20 tabl.
+5909990997060	Panadol Menthol Active 500 mg	20 sasz.
+5909991002060	Desloratadyna Doppelherz 5 mg	10 tabl.
+5909991003067	Clindamycin-MIP 150 mg/ml	5 fiol. 6 ml
+5909991011062	Ecansya 150 mg	30 tabl.
+5909991013066	Aleric Deslo Active 0,5 mg/ml	1 butelka 30 ml
+5909991015060	IBR marker żywy	10 butelek (10 x 2 ml rozpuszczalnika)
+5909991016067	Naraya Plus 0,02 mg + 3 mg	364 tabl.
+5909991019068	Co-Olimestra 20 mg + 25 mg	28 tabl.
+5909991023065	Meropenem Noridem 1 g	10 fiol. 1348 mg proszku
+5909991024062	Porcilis M Hyo ID ONCE	5 butelek 100 dawek
+5909991025069	Paracetamol Hasco 120 mg/5 ml	1 butelka 50 g
+5909991026066	Imatinib Teva 100 mg, kapsułki twarde	120 kaps. w blistrze
+5909991028060	Effipro 402 mg/pipetkę	90 pipetek termoformowalnych w blistrze
+5909991029067	ReFacto AF 250 j.m. (62,5 j.m./ml)	1 amp.-strzyk.
+5909991032067	Polkepral 1000 mg	200 tabl.
+5909991037062	Tylan G 100 Premix 100 g/1 kg	1 worek 1 kg
+5909991038069	BioBos Respi 3	1 fiol. 2 ml (1 dawka)
+5909991039066	Soludox 500 mg/g proszek do podania w wodzie do picia dla świń i kur	1 sasz. 100 g
+5909991040062	Edelan 1 mg/g, maść	1 tuba 30 g
+5909991041069	Piperacillin/Tazobactam Noridem 4 g + 0,5 g	1 fiol. 4,5 g 4 g + 0,5 g
+5909991046064	Marixino 10 mg	56 tabl.
+5909991047061	Novo-Helisen Depot	1 fiol. 4,5 ml stężenie 3
+5909991049065	Perindopril Teva 10 mg	90 tabl.
+5909991051068	Inventum Max 50 mg	12 tabl.
+5909991055066	Anapran EC 500 mg	60 tabl.
+5909991062064	Vetoryl 10 mg kapsułki twarde dla psów	3 blistry 10 kaps.
+5909991064068	Candepres HCT 32 mg + 25 mg	30 tabl.
+5909991068066	Alneta 10 mg	28 tabl.
+5909991072063	Ceffect 25 mg/ml	1 fiol. 250 ml
+5909991073060	Itami 140 mg	5 plastrów
+5909991074067	Equilis Prequenza	1 strzykawka napełniona (1 dawka)
+5909991077068	Excedrin Sprint 500 mg	24 tabl.
+5909991078065	Physioneal 40 z glukozą 3,86 w/v 38,6 mg/ml	4 poj. pojedyncze 2500 ml
+5909991079062	Symflusal (50 mcg + 500 mcg)/dawkę	1 blister 180 dawek ¦ 3 inhalatory Elpen
+5909991080068	Gisartan 80 mg + 12,5 mg	56 tabl.
+5909991081065	Cholib 145 mg + 20 mg	10 tabl.
+5909991082062	Toptelmi HCT 80 mg + 25 mg	28 tabl.
+5909991086060	KETREL XR 50 mg	6 tabl.
+5909991087067	Symquel XR 50 mg	100 tabl.
+5909991088064	Ropimol 5 mg/ml	5 amp. 10 ml
+5909991091064	Metex PEN 17,5 mg	15 wstrzyk. 0,35 ml (17,5 mg)
+5909991096069	Tezeo HCT 80 mg + 25 mg	28 tabl.
+5909991097066	Bimican 0,3 mg/ml	1 butelka 3 ml
+5909991098063	Co-Amlessa 4 mg + 5 mg + 1,25 mg	14 tabl.
+5909991105068	Noromectin Praziquantel Duo (18,7 + 140,3 mg)/ g	1 strzykawka 7,49 g
+5909991106065	Cilostop 100 mg	112 tabl.
+5909991121068	Deprexolet 30 mg	60 tabl. w blistrach
+5909991135065	Salofalk 1,5 g	150 sasz. 2,79 g granulatu
+5909991137069	Ibandronic acid Synthon 50 mg	50 tabl.
+5909991140069	Vesisol 10 mg	30 tabl.
+5909991142063	Bioprazol Bio Control 10 mg	7 kaps. w butelce
+5909991143060	Ibuprofen Dr. Max 400 mg, tabletki powlekane	36 tabl. w blistrze
+5909991144067	Optilyte	1 pojemnik 500 ml
+5909991185060	Płyn Ringera Fresenius (8,6 mg + 0,3 mg + 0,33 mg)/ml	1 pojemnik 100 ml KabiPac
+5909991187064	Eryseng	1 butelka 100 ml
+5909991188061	Niko-Lek Lemon 2 mg	80 szt.
+5909991195069	Tylozyna Biovet JSC 200 mg/ml	1 fiol. 50 ml
+5909991196066	RANMET XR 750 mg	120 tabl.
+5909991197063	Bicardef 5 mg	90 tabl.
+5909991198060	Kefavet vet. 500 mg	1 blist. 28 tabl.
+5909991199067	Kalii chloridum 0,3% + Natrii chloridum 0,9% Kabi (3 mg + 9 mg)/ml	10 butelek 1000 ml
+5909991200060	Norifaz 75 mg	6 tabl.
+5909991204068	Lipidem 200 mg/ml	10 butelek 250 ml
+5909991205065	Aryzalera 5 mg	56 tabl.
+5909991207069	Citramox 500 mg/g	1 worek 1 kg
+5909991211066	Physioneal 40 Clear-Flex	2 worki 4500 ml
+5909991212063	Inj. Glucosi 40% 40 g/100 ml	1 butelka 500 ml
+5909991214067	Isaderm 5 mg/g + 1 mg/g	1 tuba 15 g
+5909991216061	Diagen 60 mg	60 tabl. w butelce
+5909991223069	Torvacard neo 20 mg	30 tabl.
+5909991224066	Alergimed 5 mg	40 tabl.
+5909991225063	Mykofenolan mofetylu Accord 500 mg	1 fiol. 500 mg proszku
+5909991227067	Pabal 100 mcg/ml	5 fiol. 1 ml
+5909991231064	Duloxetine Zentiva 60 mg	28 kaps.
+5909991234065	Bravecto 500 mg, roztwór do nakrapiania	2 pipety 1,79 ml
+5909991236069	Nimatek 100 mg/ml	1 fiol. 20 ml
+5909991237066	Malarone 250 mg + 100 mg	12 tabl.
+5909991238063	Nobivac Puppy DP	10 fiol. 1 dawka liof.
+5909991239060	Toselix forte 1,5 mg/ml	1 butelka 150 ml
+5909991242060	Lecardi 75 mg	60 tabl.
+5909991245061	Canizol vet 200 mg	6 blistrów 10 tabl.
+5909991250065	Cyclolux multidose 0,5 mmol/ml	1 fiol. 100 ml
+5909991251062	Tilmovet 200 g/ kg	1 worek 20 kg
+5909991252069	Metformax 1000 1000 mg	120 tabl.
+5909991253066	Duspatalin retard 200 mg, kapsułki o przedłużonym uwalnianiu	60 kaps.
+5909991255060	Memolek 20 mg	60 tabl.
+5909991256067	Tadalafil Teva 20 mg	24 tabl.
+5909991257064	Tobradex (3 mg + 1 mg)/ml	1 butelka 5 ml
+5909991261061	BIOCAN L	20 fiol. 1 ml
+5909991263065	Ibured 50 mg/g (5%)	1 tuba 25 g
+5909991267063	Asanix PPH 1 mg	84 tabl.
+5909991273064	Dialginum 500 mg	6 sasz.
+5909991274061	Scanodyl Inj. 50 mg/ml	1 butelka 20 ml PET
+5909991275068	Aspirin Pro 500 mg	8 tabl.
+5909991276065	Arilin Rapid 1000 mg	2 szt.
+5909991277062	Osaver HCT 40 mg + 25 mg	500 tabl.
+5909991278069	Oxyduo 10 mg + 5 mg	90 tabl.
+5909991279066	Rasagiline Vipharm 1 mg	10 tabl.
+5909991286064	Sporimune 50 mg/ml	1 butelka 100 ml
+5909991288068	Temozolomide Sun 180 mg	5 kaps.
+5909991292065	Pikopil 7,5 mg, krople doustne, roztwór	1 poj. 15 ml
+5909991301064	Lipoflex peri	5 worków 2500 ml
+5909991304065	Fromilid Uno 500 mg, tabletki o zmodyfikowanym uwalnianiu	14 tabl.
+5909991305062	Valarox 160 mg + 10 mg	28 tabl.
+5909991306069	Erysin Single Shot	1 fiol. 125 dawek
+5909991307066	Stelara 130 mg	1 fiol. 30 ml
+5909991308063	Etoricoxib Teva 60 mg	28 tabl. w blistrze perforowanym
+5909991310066	Citramox 1000 mg/g	1 worek 1 kg
+5909991313067	Roticox 60 mg	7 tabl.
+5909991317065	Moxifloxacin Aurovitas 400 mg	10 tabl.
+5909991321062	Gabacol 300 mg	84 kaps.
+5909991323066	Nurofen dla dzieci Junior 100 mg	26 kaps.
+5909991325060	Marbocoli 100 mg/ml	1 fiol. 250 ml
+5909991327064	Dectospot 10,0 mg/ml	1 poj. 500 ml
+5909991330064	Zanacodar Combi 80 mg + 25 mg	56 tabl.
+5909991331061	Gabapentin Aurovitas 100 mg	20 kaps.
+5909991332068	Ramladio 10 mg + 10 mg	50 kaps. w blistrze perforowanym
+5909991334062	Zahron 30 mg	28 tabl.
+5909991337063	Reagila 1,5 mg, kapsułki twarde	30 kaps.
+5909991338060	VEPURED	1 fiol. 10 ml (10 dawek)
+5909991339067	Melodyn Long 52,5 mcg/h	24 Systemy transdermalne
+5909991340063	Oviderm 250 mg/g	1 pojemnik 500 g
+5909991341060	Tadilecto 5 mg	12 tabl.
+5909991343064	Pridinol Zentiva 5 mg	50 tabl. w blistrze
+5909991344061	Boflox flavour 20 mg	1 blister 10 tabl.
+5909991346065	Meloxidolor 5 mg/ml	1 fiol. 100 ml
+5909991347062	Zaranta 15 mg	30 tabl.
+5909991349066	Tiocolis 4 mg	14 tabl.
+5909991351069	Amatib 800 mg/g	1 worek 1000 g
+5909991356064	Egolanza 10 mg	49 tabl.
+5909991357061	Nebivolol Aurovitas 5 mg	50 tabl.
+5909991358068	Blocard 10 mg	56 tabl.
+5909991359065	Escitalopram Aurovitas 10 mg	100 tabl.
+5909991360061	Cilostazol LEK-AM 50 mg	84 tabl.
+5909991362065	Toralis 10 mg + 10 mg	60 tabl.
+5909991363062	Berinert 3000 3000 j.m.	20 fiol. proszku ¦ 20 zestawów do podawa
+5909991373061	Amoxicillin Aurovitas 750 mg	16 tabl.
+5909991374068	Akis 25 mg/ml, roztwór do wstrzykiwań w ampułko-strzykawce	1 amp.-strzyk. 1 ml ¦ 2 igły
+5909991377069	Clevor 30 mg/ml	1 poj. 0,6 ml
+5909991379063	Losmina 120 mg/0,8 ml (12 000 j.m.)	10 amp.-strzyk. 12000 j.m.
+5909991382063	Oxylaxon 30 mg + 15 mg	98 tabl.
+5909991383060	Cetraxal Plus (3 mg + 0,25 mg)/ml, krople do uszu, roztwór w pojemniku jednodawkowym	15 poj. 0,25 ml
+5909991387068	Ertapenem Eugia 1 g	1 fiol. 1 g proszku
+5909991389062	Tabagine 300 mg	14 kaps. w butelce
+5909991390068	SmofKabiven Low Osmo Peripheral	4 worki 1950 ml
+5909991393069	Ibuprofen Forte APTEO MED 400 mg	48 tabl.
+5909991394066	ApoZolpin 10 mg	10 tabl.
+5909991396060	Rivaroxaban Aurovitas 10 mg	250 tabl.
+5909991398064	Bixebra 5 mg	56 tabl.
+5909991399061	Amlodipine + Valsartan+ Hydrochlorothiazide Polpharma 5 mg + 160 mg + 12,5 mg	90 tabl.
+5909991400064	Xaleba 120 mg	50 tabl. w blistrze perforowanym
+5909991402068	Aurostop 2 mg	8 kaps.
+5909991404062	Hydrocortisone Panpharma 100 mg	1 fiol. proszku ¦ 1 amp. 2 ml rozp.
+5909991405069	Febuxostat Laboratorios Liconsa 120 mg	98 tabl.
+5909991408060	Ayupil 12,5 mg	90 tabl. w blistrze perforowanym
+5909991410063	Ayupil 200 mg	14 tabl. w blistrze perforowanym
+5909991411060	Vigantol 500 mcg/ml (20 000 IU/ml)	1 butelka 10 ml
+5909991412067	Atomoksetyna Medice 10 mg	56 tabl.
+5909991413064	Pregabalin Pharmalab 75 mg	56 kaps.
+5909991414061	Sylifar	60 kaps.
+5909991416065	Cavinton 5 mg/ml, koncentrat do sporządzania roztworu do infuzji	10 amp. 2 ml
+5909991418069	Caramlo 16 mg + 5 mg	14 tabl.
+5909991420062	Zinnat 250 mg	6 tabl.
+5909991422066	Fokusin 0,4 mg, kapsułki o zmodyfikowanym uwalnianiu, twarde	10 kaps.
+5909991423063	Vitalipid N Infant	10 amp. 10 ml
+5909991424060	Kreon Travix 10 000 j.Ph.Eur. lipazy, kapsułki dojelitowe, twarde	50 kaps.
+5909991425067	Lenalidomide Grindeks 2,5 mg	21 kaps.
+5909991426064	Wellbutrin XR 150 mg	30 tabl.
+5909991428068	Adacel Polio 0,5 ml	10 amp.-strzyk. ¦ 2 igły
+5909991429065	Temprace Vet	1 fiol. 10 ml
+5909991431068	Emla 25 mg/g + 25 mg/g	1 tuba 30 g
+5909991432065	Spiriva Respimat 2,5 mcg/dawkę odmierzoną	1 wkład 30 dawek
+5909991433062	Concor 5 5 mg	56 tabl.
+5909991434069	Vigalex Forte 2000 IU	120 tabl.
+5909991435066	Dozuril CT 25 mg/ml	1 kanister 5 l
+5909991436063	Zentel 400 mg/20 ml	1 butelka 20 ml
+5909991437060	Lismay	1 worek 150 g
+5909991438067	Cardisure 3,5 mg/ml	1 butelka 168 ml
+5909991439064	Halofusol	1 butelka 500 ml ( w pudełku tekturowym)
+5909991440060	Edolox 90 mg	7 tabl.
+5909991441067	Calsiosol 95,5 mg/ml	5 amp. 5 ml
+5909991442064	AirFluSal Forspiro (50 mikrogramów + 250 mikrogramów)/dawkę	1 inhalator 60 dawek
+5909991443061	Levothyroxine Accord 25 mcg	56 tabl.
+5909991444068	AuroMemo 20 mg	112 tabl.
+5909991446062	Rosuvastatin/Acetylsalicylic acid Teva 20 mg + 100 mg	28 kaps.
+5909991448066	Prenessa 4 mg	30 tabl.
+5909991449063	Fucidin 20 mg/g, krem	1 tuba 15 g
+5909991450069	Karimulina 1000 mg/g	1 pudełko 1 kg
+5909991451066	Metsigletic 50 mg + 850 mg	90 tabl.
+5909991452063	APAP dla dzieci FORTE smak malinowy 40 mg/ml	1 butelka 85 ml ¦ 1 strzyk. 6 ml
+5909991453060	Tezeo 40 mg	28 tabl.
+5909991454067	Cazitel Plus tabletki dla psów 50 mg + 50 mg + 150 mg	1 blister 90 tabl.
+5909991455064	Carzap 16 mg	56 tabl.
+5909991456061	Dexmedetomidine Altan 100 mcg/ml	4 fiol. 10 ml
+5909991458065	Efavirenz + Emtricitabine + Tenofovir disoproxil Aurovitas 600 mg + 200 mg + 245 mg	30 tabl. w blistrze
+5909991459062	Ontozry 150 mg	28 tabl.
+5909991460068	Enterol 250 mg, kapsułki twarde	18 kaps.
+5909991462062	Clatexo 20 mg	30 tabl.
+5909991463069	Fluconazole Aurovitas 200 mg	28 kaps.
+5909991464066	Duspatalin retard 200 mg, kapsułki o przedłużonym uwalnianiu, twarde	60 kaps.
+5909991465063	Eplerenon Medreg 25 mg	84 tabl.
+5909991466060	Bixebra 7,5 mg	112 tabl.
+5909991467067	Maxitrol (1 mg + 3500 j.m + 6000 j.m.)/ml	1 butelka 5 ml
+5909991468064	SENTINO Forte 25 mg	7 tabl.
+5909991469061	Yasmin 0,03 mg + 3 mg	63 tabl.
+5909991470067	Parofor 140 mg/ml	1 butelka 1 l
+5909991471064	AuroBetina 16 mg	30 tabl.
+5909991472061	Lenalidomide Eugia 5 mg	14 kaps.
+5909991474065	Sunitinib Medical Valley 25 mg	28 kaps.
+5909991475062	Rosuvastatin Medical Valley 5 mg	28 tabl.
+5909991476069	Algenamic 40 mg/ml	10 fiol. 100 ml
+5909991477066	Sildenafil Synoptis 100 mg	8 tabl.
+5909991478063	Gadoteric Acid Farmak 0,5 mmol/ml	10 fiol. 15 ml
+5909991479060	Pergocoat 2,62 mg	10 blistrów 10 tabl.
+5909991480066	Femoston	28 tabl.
+5909991481063	Sitagliptin STADA 50 mg	14 tabl.
+5909991482060	Palgotal 75 mg + 650 mg	60 tabl.
+5909991483067	Dostinex 0,5 mg	2 tabl.
+5909991484064	Duodart 0,5 mg + 0,4 mg	30 kaps.
+5909991485061	Apixaban Aurovitas 5 mg	60 tabl.
+5909991486068	Kapizen 20 mg	28 tabl.
+5909991487065	ACC 200 mg, tabletki musujące	20 tabl.
+5909991488062	Zenofor 500 mg	20 tabl.
+5909991489069	Sitagliptin + Metformin hydrochloride APC 50 mg + 500 mg	200 tabl.
+5909991491062	Omeprazol Medreg 10 mg	56 kaps. w blistrze
+5909991492069	VIXARGIO 2,5 mg	196 tabl. w butelce
+5909991493066	Epityl 60 mg	8 blistrów 10 tabl.
+5909991494063	Sansik 5 mg	100 tabl.
+5909991495060	Flavamed 30 mg	50 tabl.
+5909991496067	BioBos RCC	24 fiol. 25 dawek (z HDPE)
+5909991497064	Dexamethasone Krka 40 mg	30 tabl.
+5909991498061	ACEBIS 10 mg + 5 mg	30 kaps.
+5909991499068	Carmustine Accordpharma 50 mg	1 fiol. proszku ¦ 1 fiol. 3 ml rozp.
+5909991500061	Ranlosin Duo 6 mg + 0,4 mg	30 tabl.
+5909991501068	Sugammadex Teva 100 mg/ml	10 fiol. 2 ml
+5909991503062	Rytmonorm 150 150 mg	50 tabl.
+5909991504069	Ramlolan 10 mg + 5 mg	30 kaps.
+5909991505066	Azalia 75 mikrogramów	28 tabl.
+5909991506063	Tranexamic acid Sunho 100 mg/ml	5 amp. 10 ml
+5909991507060	Metaxx 5 mg/ml	1 fiol. 20 ml
+5909991508067	Primun Salmonella E	10 fiol. 4000 dawek
+5909991509064	Aspirin 500 mg	20 tabl.
+5909991510060	Lenalidomide Ranbaxy 10 mg	21 kaps.
+5909991511067	Mestinon 60 mg	100 tabl.
+5909991512064	Binatta 100 mg	54 tabl.
+5909991513061	Parkador 12,5 mg + 50 mg	100 tabl.
+5909991514068	Rivaroxaban APC 15 mg	60 tabl.
+5909991515065	Sunitynib Mylan 25 mg	30 kaps. w blistrze perforowanym
+5909991516062	CitraFleet (0,01 g + 3,5 g + 10,97 g)/sasz.	2 sasz.
+5909991517069	Cordarone 200 mg	30 tabl.
+5909991518066	Fullhale Ciphaler (50 mikrogramów + 500 mikrogramów)/dawkę	1 inhalator 60 dawek
+5909991519063	Singulair 4 4 mg	28 tabl.
+5909991520069	Distocur 34 mg/ml	1 poj. 10 l
+5909991522063	Dexacortone 0,5 mg	9 blistrów 10 tabl.
+5909991523060	Omnadren 250 (30 mg + 60 mg + 60 mg + 100 mg)/ml	5 ampułek 1 ml
+5909991524067	Duloxetine Medical Valley 120 mg	28 kaps.
+5909991525064	Cutivate 0,5 mg/g	1 tuba 15 g
+5909991526061	Treprostinil Reddy 10 mg/ml	1 fiol. 20 ml
+5909991527068	Selehold 120 mg/ml	15 pipet 1 ml
+5909991528065	Histigen 16 mg	60 tabl.
+5909991529062	Luivac 3 mg	56 tabl.
+5909991530068	Bibloc 1,25 mg	40 tabl.
+5909991531065	Tavlesse 150 mg	1 butelka 60 tabl.
+5909991532062	Strepsils Intensive o smaku miodu i eukaliptusa 8,75 mg	36 pastylek
+5909991533069	Exitel 230 mg + 20 mg	1 blister 2 tabl.
+5909991534066	Enterol 250 mg, kapsułki twarde	30 kaps.
+5909991535063	Olanzapine Aurovitas 20 mg	35 tabl.
+5909991536060	Rivaroxaban STADA 15 mg	56 kaps.
+5909991537067	Nicorette Classic Gum 2 mg	15 szt.
+5909991538064	Escitalopram Actavis 20 mg	28 tabl.
+5909991539061	Ralik 750 mg	60 tabl.
+5909991540067	Frontcontrol Wormer (230 mg + 20 mg)/tabl.	72 blistry 2 tabl.
+5909991541064	Frontcontrol Wormer (230 mg + 20 mg)/tabl.	32 blistry 6 tabl.
+5909991542061	Frontcontrol Wormer (230 mg + 20 mg)/tabl.	10 blistrów 16 tabl.
+5909991543068	Frontcontrol Wormer (230 mg + 20 mg)/tabl.	108 blistrów 2 tabl.
+5909991544065	Frontcontrol Wormer 175 mg + 504 mg + 525 mg	125 blistrów 2 tabl.
+5909991545062	Frontcontrol Wormer 175 mg + 504 mg + 525 mg	10 blistrów 8 tabl.
+5909991546069	Frontcontrol Wormer 50 mg + 144 mg + 150 mg	16 blistrów 2 tabl.
+5909991547066	Frontcontrol Wormer 50 mg + 144 mg + 150 mg	125 blistrów 8 tabl.
+5909991548063	Gabapentin Teva 400 mg	50 kaps.
+5909991549060	Dulcobis 5 mg	20 tabl.
+5909991550066	Hidrasec 10 mg	100 szt.
+5909991551063	Tenofovir disoproxil Aurovitas 245 mg	90 tabl.
+5909991552060	Pixalzina 500 mg/ml	5 amp. 2 ml
+5909991553067	Scavertin 3 mg	12 tabl.
+5909991554064	Aciclovir Accord 200 mg	25 tabl.
+5909991555061	Espumisan FORTE 240 mg	40 kaps.
+5909991556068	Eltrombopag Polpharma 12,5 mg	14 tabl. w blistrze perforowanym
+5909991557065	Iretig 50 mg	90 tabl.
+5909991558062	Jazeta Novum 25 mg	30 tabl.
+5909991559069	Betahistyna Bluefish 16 mg	20 tabl.
+5909991560065	Dimethyl fumarate MSN 240 mg	168 kaps. w blistrze
+5909991562069	Dorzolamidum+Timololum Misom Labs 20 mg/ml + 5 mg/ml	6 poj. 5 ml
+5909991563066	CitraFleet (0,01 g + 3,50 g + 10,97 g)/saszetkę	100 szt.
+5909991564063	Bucidar 150 mg	30 tabl.
+5909991565060	Beloderm 0,5 mg/g, maść	1 tuba 30 g
+5909991566067	Dexafast 2 mg/ml	6 fiol. 100 ml
+5909991567064	Effipro 402 mg/pipetkę	24 pipetki 4,02 ml polipropylenowe w bli
+5909991568061	Adehader 5 mg	24 kaps.
+5909991569068	Oxtra DD 100 mg/ml	1 fiol. 20 ml
+5909991570064	Primun Newcastle C30	1 fiol. 5000 dawek (20 ml)
+5909991571061	Dexibuprofen Strides 200 mg	30 tabl.
+5909991572068	Dixie 268 mg /pipetkę 2,68 ml	12 pipetek 2,68 ml
+5909991573065	ESEMINT 182 mg	60 kaps.
+5909991574062	Dapagliflozin Aurovitas 10 mg	98 tabl. w pojemniku
+5909991575069	Phenocoat 25 mg/tabl.	8 blistrów 10 tabl.
+5909991576066	Olimel Peri N4E	5 worków 1500 ml
+5909991577063	Effipro duo 268 mg/2,68 ml + 80,4 mg/2,68 ml	24 pipetki 1 pipeta jednodawkowa po 2.68
+5909991578060	AirFluSal Forspiro (50 mikrogramów + 500 mikrogramów)/dawkę	1 inhalator 60 dawek
+5909991579067	Uro-Vaxom	90 kaps.
+5909991580063	Diwleiz 15 mg	56 tabl.
+5909991581060	Reparil Gel N 10 mg/g + 50 mg/g	1 tuba 40 g
+5909991582067	Betaserc 24 mg	100 tabl.
+5909991584061	Betoptic 0,5% 5 mg/ml	1 butelka 5 ml
+5909991585068	Milbetab 12,5 mg + 125 mg, tabletka do rozgryzania i żucia	9 blistrów 5 tabl.
+5909991586065	Dehispot 60 mg/0,7 ml + 15 mg/0,7 ml	3 pipetki 0,7 ml
+5909991587062	Itami 140 mg	2 plastry
+5909991588069	Abacavir + Lamivudine Accord 600 mg + 300 mg	30 tabl.
+5909991589066	Tiorfan 100 mg	100 kaps.
+5909991590062	AviPro Precise, liofilizat do podania w wodzie do picia	1 fiol. 5000 dawek
+5909991591069	Benosen 12,5 mg	20 tabl.
+5909991592066	Fipnil Combo (50 mg + 60 mg)/pipetkę 0,5 ml	160 pipetek 0,5 ml
+5909991593063	Selexipag STADA 1600 mcg	60 tabl.
+5909991594060	Femimeno 4 mg	90 tabl.
+5909991595067	Bibloc 7,5 mg	30 tabl.
+5909991596064	Skudexa 75 mg + 25 mg, tabletki powlekane	20 tabl.
+5909991597061	Hidrasec 30 mg, granulat do sporządzania zawiesiny doustnej w saszetce	10 szt.
+5909991598068	EpiPen Jr. 150 mcg	2 wstrzykiwacze 2 ml
+5909991599065	Benakor vet. 5 mg/1 ml	5 blistrów 14 tabl. z PVC/PE/PVDC/Alu
+5909991600068	Pirfenidon MSN 267 mg	21 tabl.
+5909991601065	Ivacaftor STADA 150 mg	56 tabl. w butelce
+5909991602062	Essentiale Forte 300 mg, kapsułki twarde	100 kaps.
+5909991603069	Daplemsen 5 mg	14 tabl.
+5909991604066	Cevac Adenomune L	5 fiol. 1500 dawek 20 ml
+5909991605063	Pulsairis 21,7 % (v/v)	1 butla 5 l
+5909991606060	Palbociclib Polpharma 100 mg	21 tabl. w blistrze
+5909991607067	Metrotab vet. Flavoured 500 mg	5 blistrów 10 tabl.
+5909991608064	Exablok 60 mg	30 tabl.
+5909991609061	Isovurex Duo 10 mg + 80 mg	45 tabl.
+5909991610067	Atomoxetinum Amarox 18 mg	56 kaps.
+5909991611064	Yomekray 10 mg	30 tabl.
+5909991612061	Fiprotec 134 mg	2 pipety 1,34 ml
+5909991613068	Co-Amlessa 8 mg + 10 mg + 2,5 mg	60 tabl.
+5909991614065	Elidel 10 mg/g	1 tuba 15 g
+5909991615062	Kuivet (268,40 mg + 2398,00 mg)/pipetkę 4,40 ml	120 pipetek 4,4 ml
+5909991616069	Versatis 700 mg	10 plastrów
+5909991729066	Apretude 600 mg	25 fiol. 3 ml
+5909994312067	Owoc Bzu czarnego, zioła do zaparzania	1 op. 50 g
+5909994313064	Jodyna	1 op. 15 kg
+5909997002064	Synulox Tabletki 50 mg	1 blister 10 tabl.
+5909997004068	Valbazen 10%, 10 g/ 100 ml zawiesina doustna dla bydła i owiec	1 poj. 10 l
+5909997005065	Cevac Transmune liofilizat i rozpuszczalnik do sporządznia zawiesiny do wstrzykiwań dla kur	5 butelek 100 ml rozp.
+5909997006062	Nobilis Gumboro D78	10 butelek 2500 dawek
+5909997008066	Cobactan LC 75 mg/8 g	20 tubostrzykawek 8 g + 20 chusteczek
+5909997009063	Nobilis Marexine Ca 126	1 butelka 200 ml
+5909997012063	Daktarin 20 mg/g, krem	1 tuba 30 g
+5909997016061	Vitaminum C Biowet Puławy 100 mg/ml	1 butelka 100 ml
+5909997017068	Biocan R	10 fiol. 5 ml
+5909997022062	Bronipra-1	10 butelek 2500 dawek (o pojemności 10 m
+5909997023069	V.H. + H-120	10 butelek 2000 dawek (o pojemności 5 ml
+5909997024066	Advantix 100 mg + 500 mg roztwór do nakrapiania dla psów (100 mg + 500 mg)/1 ml	4 pipety 1 ml
+5909997025063	Effipro 67 mg/pipetkę	12 pipetek termoformowalnych
+5909997026060	Alumina	1 op. 60 ml kropli 4CH
+5909997029061	Hekla Lava	1 op. 60 ml kropli 3CH
+5909997031064	Colchicum Autumnale	1 poj. 4 g granulek 3CH
+5909997034065	Frontline Combo Spot-On dla kotów (50 mg + 60 mg)/0,5 ml	1 blist. 3 pipeta jednodawkowa 0,5 ml
+5909997037066	Calcarea Fluorica	1 poj. 4 g granulek 3CH
+5909997039060	Chamomilla Vulgaris	1 poj. 1 g granulek 2CH
+5909997040066	Euphrasia Officinalis	1 poj. 4 g granulek 2CH
+5909997042060	Camphora	1 poj. 4 g granulek 4CH
+5909997043067	Maprelin 75 mcg/1 ml	1 fiol. 50 ml
+5909997045061	Tabic V.H. tabletki musujące dla kur i indyków	1 blister 5 tabl. (500 dawek)
+5909997067063	Bovitubal 28000	5 butelek 2 ml
+5909997071060	Prazitel Plus 50 mg+50 mg+150 mg	1 blister 44 tabl.
+5909997072067	Cazitel Plus tabletki dla psów 50 mg + 50 mg + 150 mg	1 blister 204 tabl.
+5909997083063	Abrotanum	1 poj. 1 g granulek 9CH
+5909997084060	Aloe	1 poj. 1 g granulek 9CH
+5909997085067	Aralia Racemosa	1 poj. 1 g granulek 12CH
+5909997086064	Agraphis Nutans	1 poj. 4 g granulek 200K
+5909997087061	Arnica Montana	1 poj. 4 g granulek 12K
+5909997088068	Ailanthus Glandulosa	1 poj. 4 g granulek 5CH
+5909997089065	Arnica Montana	1 op. 60 ml kropli 100MK
+5909997090061	Ailanthus Glandulosa	1 op. 60 ml kropli 30CH
+5909997091068	Anacardium Orientale	1 op. 60 ml kropli 1MK
+5909997092065	Aesculus Hippocastanum	1 op. 60 ml kropli 4CH
+5909997093062	Belladonna	1 poj. 1 g granulek 10MK
+5909997094069	Benzoicum Acidum	1 op. 60 ml kropli 6K
+5909997095066	Bryonia	1 poj. 4 g granulek 9CH
+5909997096063	Caladium Seguinum	1 poj. 4 g granulek 10MK
+5909997097060	Calcarea Sulfurica	1 poj. 1 g granulek 6K
+5909997098067	Capsicum Annuum	1 op. 60 ml kropli 9CH
+5909997099064	Caulophyllum Thalictroides	1 op. 60 ml kropli 10MK
+5909997100067	Chamomilla Vulgaris	1 poj. 4 g granulek 6K
+5909997101064	Chimaphila Umbellata	1 poj. 1 g granulek 9CH
+5909997102061	Cicuta Virosa	1 poj. 1 g granulek 10MK
+5909997104065	Coffea Cruda	1 poj. 4 g granulek 9CH
+5909997105062	Collinsonia Canadensis	1 poj. 4 g granulek 10MK
+5909997106069	Crocus Sativus	1 poj. 1 g granulek 6K
+5909997108063	Dioscorea Villosa	1 op. 60 ml kropli 10MK
+5909997109060	Dulcamara	1 poj. 4 g granulek 9CH
+5909997110066	Equisetum Hiemale	1 poj. 4 g granulek 10MK
+5909997111063	Eugenia Jambolana	1 poj. 1 g granulek 6K
+5909997112060	Eupatorium Perfoliatum	1 op. 60 ml kropli 9CH
+5909997113067	Fucus Vesiculosus	1 op. 60 ml kropli 10MK
+5909997114064	Hamamelis Virginiana	1 poj. 4 g granulek 6K
+5909997115061	Hypericum Perforatum	1 poj. 1 g granulek 9CH
+5909997117065	Iris Versicolor	1 op. 60 ml kropli 6K
+5909997118062	Kalium Carbonicum	1 poj. 4 g granulek 9CH
+5909997119069	Kalium Phosphoricum	1 poj. 4 g granulek 10MK
+5909997120065	Kalmia Latifolia	1 poj. 1 g granulek 6K
+5909997121062	Lilium Tigrinum	1 op. 60 ml kropli 9CH
+5909997122069	Magnesia Muriatica	1 op. 60 ml kropli 10MK
+5909997123066	Natrum Phosphoricum	1 poj. 4 g granulek 6K
+5909997124063	Nux Vomica	1 poj. 1 g granulek 9CH
+5909997125060	Paeonia Officinalis	1 poj. 1 g granulek 10MK
+5909997126067	Sabal Serrulata	1 op. 60 ml kropli 6K
+5909997127064	Phosphoricum Acidum	1 poj. 4 g granulek 9CH
+5909997128061	Ranunculus Bulbosus	1 poj. 4 g granulek 10MK
+5909997129068	Podophyllum Peltatum	1 poj. 1 g granulek 6K
+5909997131061	Ruta graveolens 2CH - 200CH; 6K - CMK	1 op. 60 ml kropli 10MK
+5909997132068	Rhus Toxicodendron	1 poj. 4 g granulek 6K
+5909997133065	Sabina	1 poj. 1 g granulek 9CH
+5909997134062	Sanguinaria Canadensis	1 poj. 1 g granulek 10MK
+5909997135069	Secale Cornutum	1 op. 60 ml kropli 6K
+5909997136066	Solidago Virga Aurea	1 poj. 4 g granulek 9CH
+5909997137063	Spigelia Anthelmia	1 poj. 4 g granulek 10MK
+5909997138060	Stramonium	1 poj. 1 g granulek 6K
+5909997139067	Teucrium Marum	1 op. 60 ml kropli 9CH
+5909997140063	Terebinthina	1 op. 60 ml kropli 10MK
+5909997141060	Valeriana Officinalis	1 poj. 4 g granulek 6K
+5909997142067	Viscum Album	1 poj. 1 g granulek 9CH
+5909997143064	Arum Triphyllum	1 poj. 1 g granulek 10MK
+5909997144061	Calcarea Iodata	1 op. 60 ml kropli 6K
+5909997145068	Colchicum Autumnale	1 poj. 4 g granulek 9CH
+5909997146065	Carbo Vegetabilis	1 poj. 4 g granulek 10MK
+5909997148069	Graphites	1 op. 60 ml kropli 9CH
+5909997150062	Opium	1 poj. 4 g granulek 6K
+5909997151069	Physostigma Venenosum	1 poj. 1 g granulek 9CH
+5909997152066	Ambra Grisea	1 op. 60 ml kropli 12CH
+5909997153063	Antimonium Tartaricum	1 poj. 4 g granulek 30CH
+5909997155067	Apis Mellifica	1 op. 60 ml kropli 30K
+5909997156064	Aurum Iodatum	1 poj. 4 g granulek 1MK
+5909997157061	Aurum Metallicum	1 poj. 1 g granulek 100MK
+5909997158068	Badiaga	1 poj. 4 g granulek 7CH
+5909997159065	Calcarea Carbonica Ostrearum	1 poj. 1 g granulek 12CH
+5909997160061	Cantharis	1 op. 60 ml kropli 30CH
+5909997162065	Colocynthis	1 poj. 1 g granulek 30K
+5909997163062	Conium Maculatum	1 op. 60 ml kropli 1MK
+5909997164069	Cuprum Aceticum	1 poj. 4 g granulek 100MK
+5909997165066	Cuprum Oxydatum Nigrum	1 op. 60 ml kropli 7CH
+5909997167060	Ferrum Metallicum	1 poj. 1 g granulek 30CH
+5909997168067	Hepar Sulfur	1 op. 60 ml kropli 6K
+5909997169064	Iodum	1 poj. 4 g granulek 30K
+5909997170060	Lac Caninum	1 poj. 1 g granulek 1MK
+5909997171067	Lapis Albus	1 op. 60 ml kropli 100MK
+5909997172064	Nitricum Acidum	1 poj. 1 g granulek 7CH
+5909997173061	Plumbum Metallicum	1 poj. 1 g granulek 5CH
+5909997174068	Psorinum	1 op. 60 ml kropli 9CH
+5909997175065	Selenium Metallicum	1 poj. 4 g granulek 15CH
+5909997176062	Silicea	1 poj. 1 g granulek 200CH
+5909997177069	Stannum Metallicum	1 op. 60 ml kropli 12K
+5909997178066	Sulfur	1 poj. 4 g granulek 200K
+5909997179063	Sulfuricum Acidum	1 poj. 1 g granulek 10MK
+5909997182063	Baryta Carbonica	1 poj. 4 g granulek 200CH
+5909997183060	Cinnabaris	1 poj. 4 g granulek 12CH
+5909997184067	Cuprum Arsenicosum	1 poj. 1 g granulek 10MK
+5909997185064	Kalium Bichromicum	1 poj. 4 g granulek 12K
+5909997186061	Manganum Aceticum	1 op. 60 ml kropli 15CH
+5909997187068	Mercurius Cyanatus	1 poj. 4 g granulek 100MK
+5909997188065	Mercurius Proto-Iodatus	1 op. 60 ml kropli 30K
+5909997189062	Monilia Albicans	1 poj. 1 g granulek 30CH
+5909997190068	Tarentula Hispana	1 poj. 4 g granulek 7CH
+5909997191065	Thymuline	1 poj. 1 g granulek 200K
+5909997194066	Castorex	1 fiol. 20 ml (40 dawek)
+5909997203065	Physiotens 0,4 0,4 mg	90 tabl.
+5909997216065	Alka-Seltzer 324 mg	40 tabl.
+5909997219066	Concor Cor 5 5 mg	100 tabl.
+5995327177069	Peritol 4 mg	70 tabl.
+5995327182063	Milurit 200 mg	60 tabl. w blistrze
+5995327186061	Xuvelex XR 500 mg	30 tabl.
+5995327187068	Tullex 10 mg	12 amp.-strzyk. 0,267 ml
+5995327192062	Leflunomid Egis 20 mg	28 tabl.
+5995327201061	Kymbek 60 mg	84 tabl.
+5995327207063	Ammorro 5 mg + 1,5 mg	100 kaps.
+5996537031066	Steqeyma 130 mg	1 fiol. 26 ml
+5996537038065	Remsima 40 mg/ml	1 fiol. 8,75 ml
+5996537041065	Omlyclo 300 mg	1 amp.-strzyk. 2 ml
+5996537044066	Eydenzelt 40 mg/ml, roztwór do wstrzykiwań w ampułko-strzykawce	1 amp.-strzyk. 7,28 mg
+7037960643063	Clariscan 0,5 mmol/ml, roztwór do wstrzykiwań	1 fiol. 5 ml
+7072641000063	Hexvix 8 mmol/l	1 fiol. proszku ¦ 1 amp.-strzyk. 50 ml r
+7320460504065	Proactive 1,52 mg/ml	1 beczka 20 l
+7350099220067	Dukoral	2 butelki 3 ml zawiesiny ¦ 2 sasz. 5,36 
+7622436125060	Afqlir 40 mg/ml	1 fiol. 0,24 ml ¦ 1 igła z filtrem 18 G
+8033638953068	Tirosint Sol 100 mcg	30 poj. 1 ml
+8594228500067	Sildenafil SaneXcel 100 mg	16 tabl.
+8595250383062	Tlen medyczny sprężony SIAD 99,5 %	1 butla 2 l (150 barów)
+8595250384069	Tlen medyczny sprężony SIAD 99,5 %	1 butla 5 l (150 barów)
+8595250385066	Tlen medyczny sprężony SIAD 99,5 %	1 butla 2 l (200 barów)
+8595250386063	Tlen medyczny sprężony SIAD 99,5 %	1 butla 5 l (200 barów)
+8595250388067	Tlen medyczny skroplony SIAD 99,5 %	1 cysterna 8138 l
+8595566454067	Tamsulosin Medreg 0,4 mg	10 kaps. w butelce
+8595566455064	Gliclazide Medreg 30 mg	120 tabl.
+8595566456061	Metformin Medreg 500 mg	120 tabl.
+8595566457068	Sertraline Medreg 50 mg	84 tabl.
+8595566459062	Betahistine Medreg 24 mg	98 tabl.
+8713184200068	Nobilis IB Ma5	12 kubków 1000 dawek
+8713184218063	Engemycin 100 mg/ml	1 butelka 250 ml
+8713184317063	Innovax-ND-IBD-ILT	1 amp. 2 ml (4000 dawek)
+8713412006066	Tramcoat 80 mg	7 blistrów 10 tabl.
+8713412009067	Carpcoat 8 mg	8 blistrów 10 tabl.
+8718692823068	Butasal 100 mg/ml + 0,05 mg/ml	1 fiol. 50 ml
+8721514900069	Abiraterone AshCure 500 mg	56 tabl.
+9008732016062	Uldiulan 25 mg	100 tabl.
+9008732018066	Dabigatran etexilate G.L. 75 mg	30 kaps.
+9008732019063	Vitaminum B1 + B6 + B12 G.L. Pharma 40 mg + 74,1 mg + 0,25 mg	20 tabl.

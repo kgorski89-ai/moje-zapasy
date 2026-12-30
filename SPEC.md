@@ -34,6 +34,9 @@ Pierwsza część pliku to ustalenia podjęte po przeczytaniu specyfikacji. Gdy 
 28. **Ten sam sklep** rozpoznaje się bez wielkości liter, spacji, ogonków i końcówki adresu. Zapisuje się pisownia używana najczęściej, także przy imporcie.
 29. **Sklep produktu** to ten z karty, a gdy go nie ma – z linku, na końcu z ostatniego zakupu. Zakup w innym sklepie nie zmienia karty.
 30. **„Zamów razem”** jest w mailu i w aplikacji, pod „Kup teraz”. W mailu pojawia się dla sklepu, z którego coś jest na liście, a w aplikacji dla sklepu, z którego coś jest w „Kup teraz”. Dorzuca produkty kończące się w ciągu 6 tygodni (także te z zapasem) i wymienia te bez prognozy. Powód: w Zooart dostawa jest darmowa od 99 zł, więc drobiazgi opłaca się dokładać do karmy.
+31. **Nazwa po kodzie (30.12.2026):** kolejność to lista leków, otwarte bazy, a na końcu przycisk „Szukaj w Google”. Powód: otwarte bazy znały 3 z 14 moich kodów, rejestr leków wszystkie leki, a Google wszystkie pozostałe produkty.
+32. **Lista leków** to wyciąg z Rejestru Produktów Leczniczych (dane.gov.pl, zbiór 397, CC BY 4.0): kod, nazwa z mocą, opakowanie. Leży w `docs/leki`, bo rejestru nie da się pytać o pojedynczy kod z telefonu. Kod leku nie wychodzi więc z telefonu. Postać leku jest w nazwie tylko wtedy, gdy ta sama nazwa i moc ma ich kilka.
+33. **Odrzucone źródła nazw (sprawdzone 30.12.2026):** Allegro (regulamin REST API, art. 2 i 4.1, dopuszcza tylko aplikacje wspierające transakcje na Allegro), katalog GS1 eProdukty (wymaga konta), UPCitemdb (nie zna polskich karm i suplementów, blokuje zapytania z obcych stron).
 
 ### Etapy
 

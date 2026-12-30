@@ -18,6 +18,7 @@ const rys = {
   aparat: '<path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z"/><circle cx="12" cy="13" r="3.2"/>',
   latarka: '<path d="M8 4h8v3l-2 3v10h-4V10L8 7zM8 7h8"/>',
   obiektyw: '<path d="M5 12a7 7 0 0 1 12-5l2 2M19 12a7 7 0 0 1-12 5l-2-2M19 5v4h-4M5 19v-4h4"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/>',
   kosz: '<path d="M5 7h14M10 4h4M7 7l1 13h8l1-13"/>',
 };
 export const ik = n => html`<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${{ __html: rys[n] }}</svg>`;

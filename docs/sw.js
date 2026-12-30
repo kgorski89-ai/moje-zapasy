@@ -1,8 +1,8 @@
 // Pozwala otworzyć aplikację bez internetu. Najpierw sieć, potem kopia, więc nowa wersja pojawia się sama.
 // Pod tym samym adresem działają też inne aplikacje. Dlatego ruszamy tylko własne pamięci („zakupy-…”),
 // a gdy inna aplikacja skasuje naszą, „sprawdz” (wysyłane przy każdym otwarciu) pobiera pliki od nowa.
-// Zapasowego czytnika kodów (js/zxing, 1 MB) nie ma na liście: zapamięta się przy pierwszym użyciu.
-const PAMIEC = 'zakupy-0.7';
+// Zapasowego czytnika kodów (js/zxing, 1 MB) i listy leków (leki, 4 MB) nie ma na liście: zapamięta się to, czego użyjesz.
+const PAMIEC = 'zakupy-0.8';
 const PLIKI = ['./', 'index.html', 'css/app.css', 'manifest.webmanifest', 'icons/ikona-192.png',
   ...['prognoza', 'app', 'widoki', 'html', 'dane', 'synchronizacja', 'config', 'skaner', 'bazy', 'zdjecia', 'historia', 'wydatki', 'xlsx', 'kopia'].map(n => `js/${n}.js`)];
 

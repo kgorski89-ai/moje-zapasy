@@ -382,7 +382,7 @@ async function uzupelnijSklepy() {
   powiedz(`Uzupełniłem sklep z linku w produktach: ${nowe.length}.`, { n: 'Cofnij', fn: () => { zapisz(...przed.map(id => ({ ...S.rek.get(id), sklep: '' }))); rysuj(); } });
 }
 
-// ───────── Kod kreskowy i nazwa z otwartych baz ─────────
+// ───────── Kod kreskowy i nazwa z baz ─────────
 
 function wstrzasnij(pole) { pole.classList.remove('trzesie'); void pole.offsetWidth; pole.classList.add('trzesie'); }
 
@@ -410,15 +410,17 @@ async function przyjmijKod(form, kod) {
     if (wynik === 'tak') return location.replace(`#/produkt/${jest.id}`);
     if (!aktualny()) return;
   }
-  info.textContent = 'Szukam nazwy w otwartych bazach…';
+  info.textContent = 'Szukam nazwy w bazach…';
   let znalezione;
   try { znalezione = await znajdzNazwe(kod); } catch {
-    if (aktualny()) { info.textContent = `${navigator.onLine ? 'Bazy produktów nie odpowiadają.' : 'Brak internetu.'} Wpisz nazwę ręcznie.`; delete form.dataset.kod; }
+    if (!aktualny()) return;
+    if (navigator.onLine) wstaw(info, W.brakNazwy(kod, 'Bazy produktów nie odpowiadają.')); else info.textContent = 'Brak internetu. Wpisz nazwę ręcznie.';
+    delete form.dataset.kod;
     return;
   }
   if (!aktualny()) return;
   const { nazwa, wielkosc, jednostka } = form.elements;
-  if (!znalezione) { info.textContent = 'Tego kodu nie ma w otwartych bazach. Wpisz nazwę ręcznie.'; if (!nazwa.value) nazwa.focus(); return; }
+  if (!znalezione) { wstaw(info, W.brakNazwy(kod, 'Tego kodu nie ma w bazach.')); if (!nazwa.value) nazwa.focus(); return; }
   const wolna = !tekst(nazwa.value) || nazwa.value === form.dataset.nazwaZBazy;
   if (wolna) { nazwa.value = znalezione.nazwa; form.dataset.nazwaZBazy = znalezione.nazwa; }
   if (znalezione.wielkosc && !wielkosc.value) { wielkosc.value = String(znalezione.wielkosc.ile).replace('.', ','); jednostka.value = znalezione.wielkosc.jednostka; dopasujJednostkeDawki(form); }

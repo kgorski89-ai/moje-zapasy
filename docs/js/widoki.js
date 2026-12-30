@@ -2,7 +2,7 @@
 import { S, dzis, produkty, produkt, kategorie, kategoria, zdarzenia, parametry, prognoza, ostatniaCena, sklepy, sklepZLinku, sklepProduktu } from './dane.js';
 import { stan as sync, doWyslania, wstrzymaneZdjecia, umieMail, umieRazem } from './synchronizacja.js';
 import { html, ik } from './html.js';
-import { adresCeneo, JEDNOSTKI, OKRESY, okresSlownie, WERSJA } from './config.js';
+import { adresCeneo, adresGoogle, JEDNOSTKI, LEKI_Z_DNIA, OKRESY, okresSlownie, WERSJA } from './config.js';
 import { adresZdjecia } from './zdjecia.js';
 import { ustawienia as skaner, ostatniRaport } from './skaner.js';
 import { NAGLOWEK, PRZYKLAD, ulozImport } from './historia.js';
@@ -235,6 +235,10 @@ export function widokFormularza(id) {
   </form>`;
 }
 
+/** Pod kodem kreskowym, gdy nazwy nie ma skąd wziąć. */
+export const brakNazwy = (kod, powod) => html`${powod} Wpisz nazwę ręcznie. Podpowie ją Google:
+  <a class="pigulka" href="${adresGoogle(kod)}" target="_blank" rel="noopener noreferrer">${ik('lupa')}Szukaj w Google</a>`;
+
 /** Sklep wpisuje się albo wybiera z tych, których już użyto. Drugie dotknięcie wybranego czyści pole. */
 function poleSklepu(wartosc) {
   const uzyte = sklepy();
@@ -439,4 +443,5 @@ export const widokUstawien = () => html`<header class="gora"><h1>Ustawienia</h1>
   </form>
   ${ostatniRaport() ? html`<p class="cicho">Skaner nie czyta kodów? Wyślij Claude'owi raport z ostatniego skanowania. Są w nim tylko dane o aparacie i przeglądarce.</p>
   <div class="akcje"><button class="guzik cichy" data-a="raport-skanera">Skopiuj raport</button></div>` : ''}
-  <p class="cicho wersja">Zakupy cykliczne, wersja ${WERSJA}</p>`;
+  <p class="cicho wersja">Nazwy leków: <a href="https://dane.gov.pl/pl/dataset/397" target="_blank" rel="noopener noreferrer">Rejestr Produktów Leczniczych</a> (licencja CC BY 4.0), stan na ${LEKI_Z_DNIA.split('-').reverse().join('.')}.</p>
+  <p class="cicho">Zakupy cykliczne, wersja ${WERSJA}</p>`;

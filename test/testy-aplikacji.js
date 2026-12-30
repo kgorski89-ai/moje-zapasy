@@ -76,23 +76,41 @@ export default async function testy() {
   const B = await import('/js/bazy.js'), C = await import('/js/config.js');
   g.bazy = { 3182550402439: { brands: 'Royal Canin, RC', product_name: 'Medium Puppy', product_name_pl: 'Karma Medium Puppy', quantity: '15 kg', product_type: 'petfood' } };
   const form = () => q('#formularz').elements, wpiszKod = async (k, ms = 80) => { wpisz(q('#formularz'), { ean: k }); await cz(ms); };
-  await idz('#/nowy'); g.pytania.length = 0;
+  const infoKodu = () => q('#info-ean').textContent.replace(/\s+/g, ' ').trim(), google = () => q('#info-ean a')?.getAttribute('href') ?? null;
+  await idz('#/nowy'); g.pytania.length = 0; g.leki = '';
   await wpiszKod('3182550402439');
   ok('pełny kod przyjmuje się sam', [form().nazwa.value, form().wielkosc.value, form().jednostka.value], ['Royal Canin Karma Medium Puppy', '15', 'kg']);
   ok('widać, z której bazy', q('#info-ean').textContent, 'Nazwa z bazy Open Pet Food Facts. Popraw ją, jeśli trzeba.');
   wpisz(q('#formularz'), { nazwa: 'Moja karma', wielkosc: '3' });
   await wpiszKod('4005900136268');
-  ok('brak w bazach', [q('#info-ean').textContent, form().nazwa.value], ['Tego kodu nie ma w otwartych bazach. Wpisz nazwę ręcznie.', 'Moja karma']);
+  ok('brak w bazach', [infoKodu(), google(), form().nazwa.value], ['Tego kodu nie ma w bazach. Wpisz nazwę ręcznie. Podpowie ją Google: Szukaj w Google', 'https://www.google.com/search?q=4005900136268', 'Moja karma']);
   await wpiszKod('3182550402439');
-  ok('własna nazwa i wielkość zostają', [form().nazwa.value, form().wielkosc.value], ['Moja karma', '3']);
+  ok('własna nazwa i wielkość zostają, przycisk Google znika', [form().nazwa.value, form().wielkosc.value, google()], ['Moja karma', '3', null]);
   g.bazySiec = false; await wpiszKod('5449000000996');
-  ok('bazy nie działają', q('#info-ean').textContent, 'Bazy produktów nie odpowiadają. Wpisz nazwę ręcznie.'); g.bazySiec = true;
+  ok('bazy nie działają', [infoKodu(), google()], ['Bazy produktów nie odpowiadają. Wpisz nazwę ręcznie. Podpowie ją Google: Szukaj w Google', 'https://www.google.com/search?q=5449000000996']); g.bazySiec = true;
   g.pytania.length = 0; await wpiszKod('96385074'); ok('8 cyfr: najpierw chwila na dopisanie', g.pytania.length, 0);
   await cz(1300); ok('8 cyfr: potem przyjęte', g.pytania, ['96385074']);
   await wpiszKod('5900512300108', 150);
   ok('kod, który już jest na liście', [q('#okno h2').textContent, q('#okno p').textContent], ['Masz już ten produkt', 'Ten kod ma na Twojej liście „Karma <b>sucha</b>”.']);
   await klik('#okno button[value=tak]', 150); ok('pokazuje ten produkt', location.hash, `#/produkt/${karma.id}`);
   ok('wielkości z baz', ['1,5 kg', '330 ml', '200g', '75 cl', '6 x 100 g', '80 pcs', ''].map(x => { const y = B.wielkosc(x); return y && `${y.ile} ${y.jednostka}`; }), ['1.5 kg', '330 ml', '200 g', '750 ml', null, null, null]);
+
+  // ── Leki z listy, która leży w aplikacji
+  await idz('#/nowy'); g.pytania.length = 0;
+  g.leki = '5909990000012\tInny lek\t10 tabl.\n5909990000005\tLek Testowy 500 mg\t3 blistry 10 tabl.\n';
+  await wpiszKod('5909990000005');
+  ok('lek: nazwa, liczba tabletek i źródło', [form().nazwa.value, form().wielkosc.value, form().jednostka.value, infoKodu()], ['Lek Testowy 500 mg', '30', 'tabletki', 'Nazwa z bazy Rejestr Produktów Leczniczych. Popraw ją, jeśli trzeba.']);
+  ok('kod leku nie wychodzi z telefonu', g.pytania, []);
+  g.leki = null; await idz('#/nowy'); await wpiszKod('3182550402439');
+  ok('bez listy leków dalej działają bazy', form().nazwa.value, 'Royal Canin Karma Medium Puppy');
+  ok('opakowania leków', ['50 tabl. w blistrze', '2 x 14 tabl.', '30 tabl. (2 x 15)', '20 kaps.', '10 sasz.', '50 draż.', '1 butelka 100 ml', '1 tuba 30 g', '5 amp. 2 ml', '21 tabl. + 7 tabl.', '1 fiol. 500 mg', ''].map(x => { const y = B.opakowanieLeku(x); return y && `${y.ile} ${y.jednostka}`; }),
+    ['50 tabletki', '28 tabletki', '30 tabletki', '20 szt.', '10 szt.', '50 tabletki', '100 ml', '30 g', null, null, null, null]);
+  delete g.leki;
+  const zle = []; let lekow = 0;
+  await Promise.all(Array.from({ length: 100 }, async (_, i) => { const nr = String(i).padStart(2, '0'), l = (await (await fetch(`/leki/${nr}.txt`)).text()).trimEnd().split('\n'); lekow += l.length; zle.push(...l.filter(x => !/^\d{13}\t[^\t]+\t[^\t]*$/.test(x) || x.slice(10, 12) !== nr)); }));
+  ok('prawdziwa lista leków jest cała i dobrze podzielona', [lekow > 60000, zle.slice(0, 3), /^20\d\d-\d\d-\d\d$/.test(C.LEKI_Z_DNIA)], [true, [], true]);
+  const apap = await B.znajdzNazwe('5909990296057'); ok('prawdziwy lek z listy', [apap.nazwa, apap.wielkosc], ['Apap 500 mg', { ile: 50, jednostka: 'tabletki' }]);
+
   ok('adres Ceneo', C.adresCeneo('Żel do prania Ariel 1,5 l / kolor'), 'https://www.ceneo.pl/;szukaj-%C5%BBel+do+prania+Ariel+1+5+l+kolor');
 
   // ── Zdjęcia

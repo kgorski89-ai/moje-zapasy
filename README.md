@@ -95,7 +95,13 @@ Wybierz **Dodaj → Skanuj**. Przy pierwszym razie Chrome zapyta o zgodę na apa
 - Dalej nie działa? Zaraz po próbie wybierz **Ustawienia → Skaner kodów → Skopiuj raport** i wyślij go Claude'owi. Są w nim tylko dane o aparacie i przeglądarce.
 - Kod możesz też wpisać ręcznie. Gdy jest pełny i poprawny, przyjmie się sam.
 
-Po odczycie aplikacja szuka nazwy w otwartych bazach: Open Food Facts, Open Pet Food Facts, Open Beauty Facts i Open Products Facts. Wysyła do nich tylko kod kreskowy. Wielu polskich produktów tam nie ma, wtedy wpisz nazwę ręcznie. Gdy produkt z tym kodem jest już na liście, aplikacja to powie.
+Po odczycie aplikacja szuka nazwy i wielkości opakowania:
+
+1. Najpierw na liście leków z państwowego Rejestru Produktów Leczniczych, też weterynaryjnych. Lista jest częścią aplikacji, więc kod leku nigdzie nie jest wysyłany.
+2. Potem w otwartych bazach: Open Food Facts, Open Pet Food Facts, Open Beauty Facts i Open Products Facts. Dostają tylko kod kreskowy.
+3. Gdy nikt nie zna kodu, pojawia się przycisk **Szukaj w Google**. Otwiera wyniki dla tego kodu. Skopiuj z nich nazwę, wróć do aplikacji i wklej ją. Tak znajdziesz większość karm i suplementów.
+
+Lista leków jest z dnia podanego na dole Ustawień. Gdy nowego leku na niej nie ma, poproś Claude'a o jej odświeżenie. Gdy produkt z tym kodem jest już na liście, aplikacja to powie.
 
 ## Zdjęcia
 
@@ -250,6 +256,12 @@ Teraz ich nie ma. Porównanie możliwości jest w `SPEC.md`, w części „Propo
 - `test` – testy. Uruchom `python test/serwer.py` i otwórz <http://localhost:8766/test/>. Testy aplikacji, historii, kopii, maila i skanera włącza się w konsoli, opis jest na początku plików `testy-aplikacji.js`, `testy-historii.js`, `testy-maila.js`, `testy-sklepow.js` i `testy-skanera.js`.
 
 ## Historia wersji
+
+### 0.8 – 30.12.2026
+
+- Nazwa, moc i liczba tabletek leku po zeskanowaniu kodu, z Rejestru Produktów Leczniczych.
+- Przycisk „Szukaj w Google”, gdy żadna baza nie zna kodu.
+- `Kod.gs` bez zmian, zostaje wersja 0.5.
 
 ### 0.7 – 29.12.2026
 

@@ -55,6 +55,10 @@ export async function udawanyGoogle() {
       if (g.bazySiec === false) throw new TypeError('Failed to fetch');
       return new Response(JSON.stringify(g.bazy[kod] ? { product: g.bazy[kod] } : { status: 'failure' }), { status: g.bazy[kod] ? 200 : 404 });
     }
+    if (g.leki !== undefined && String(u).startsWith('leki/')) { // lista leków: g.leki = tekst każdego pliku, null = lista się nie wczytuje
+      if (g.leki === null) throw new TypeError('Failed to fetch');
+      return new Response(g.leki, { status: 200 });
+    }
     if (!String(u).endsWith('/exec')) return prawdziwy(u, o);
     g.zapytan++;
     if (g.opoznienie) await new Promise(r => setTimeout(r, g.opoznienie));
